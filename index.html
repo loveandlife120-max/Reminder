@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reminder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reminder">
+<style>
+:root{--c:#2563eb;--bg:#f5f7fb;--card:#fff;--tx:#1b2330;--mut:#6b7686;--bd:#dfe4ec}
+body.dark{--bg:#10151d;--card:#1a212c;--tx:#e8edf5;--mut:#93a0b3;--bd:#2c3644}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--ff,system-ui,sans-serif);min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--c);color:#fff;position:sticky;top:0;z-index:5}
+header svg{width:38px;height:38px;flex:none}
+header h1{margin:0;font-size:1.2rem}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 60px)}
+nav{background:var(--card);border-inline-end:1px solid var(--bd);padding:10px;display:flex;flex-direction:column;gap:6px}
+nav button{display:flex;align-items:center;gap:8px;text-align:start;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+nav button.on{background:var(--c);color:#fff}
+main{padding:16px;max-width:900px;width:100%}
+@media(max-width:799px){
+ .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ nav{flex-direction:row;overflow-x:auto;border-inline-end:0;border-bottom:1px solid var(--bd);position:sticky;top:60px;z-index:4}
+ nav button{white-space:nowrap;flex:none}
+}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.item small{color:var(--mut);display:block}
+input,select,textarea{font:inherit;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);max-width:100%}
+button.b{font:inherit;padding:9px 14px;border:0;border-radius:8px;background:var(--c);color:#fff;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.r{background:#dc2626}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:10px}
+summary{padding:14px;cursor:pointer;font-weight:600}
+details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--mut)}
+.ac{position:relative}
+.ac ul{position:absolute;inset-inline:0;top:100%;margin:0;padding:0;list-style:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;max-height:220px;overflow:auto;z-index:3}
+.ac li{padding:9px;cursor:pointer}.ac li:hover{background:var(--bg)}
+.done{text-decoration:line-through;opacity:.6}
+.badge{background:var(--c);color:#fff;border-radius:20px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+h2{margin-top:0}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#fff" opacity=".2"/><rect x="12" y="16" width="40" height="36" rx="6" fill="#fff"/><rect x="12" y="16" width="40" height="10" rx="5" fill="#fbbf24"/><path d="M32 29a8 8 0 0 0-8 8v5l-3 4h22l-3-4v-5a8 8 0 0 0-8-8zm-3 19a3 3 0 0 0 6 0z" fill="#2563eb"/></svg>
+<h1>Reminder</h1>
+</header>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+
+<script>
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const LS='reminder_app_v1';
+const L={
+en:{birthdays:'Birthdays & Anniversaries',religious:'Religious Holidays',country:'National Holidays',other:'Other Appointments',shopping:'Shopping',settings:'Settings',add:'Add',edit:'Edit order',done:'Done',del:'Delete',name:'Name',date:'Date',type:'Type',time:'Time',note:'Note',birthday:'Birthday',anniversary:'Anniversary',age:'Age',tone:'Tone',preview:'Play',language:'Language',appearance:'Appearance',color:'Color',mode:'Mode',light:'Light',dark:'Dark',auto:'Auto',font:'Font',size:'Zoom',holidays:'Holidays',religion:'Religious holidays to show',muslim:'Muslim',christian:'Christian',both:'Both',countries:'Countries',addCountry:'Add country',data:'Save & Share',save:'Save and share',open:'Open a copy',merge:'When opening a copy: only add missing items, keep what is on this device',notif:'Notifications',enableNotif:'Enable notifications',qty:'Quantity',typeSearch:'Type 2 letters to search',empty:'Nothing here yet',today:'Today',inDays:'in {n} days',remTime:'Reminder time',appt:'Appointment',meeting:'Meeting',medical:'Medical',payment:'Payment',oth:'Other',loading:'Loading...',offline:'No internet, showing saved data',turns:'turns',y:'y',m:'m',d:'d',remove:'Remove',saved:'Saved',opened:'Copy opened',
+ h:{ny:'Islamic New Year',mw:'Mawlid',rm:'Ramadan starts',af:'Day of Arafah',ef:'Eid al-Fitr',ea:'Eid al-Adha',xm:'Christmas',ox:'Orthodox Christmas',gf:'Good Friday',es:'Easter',oe:'Orthodox Easter'}},
+ar:{birthdays:'أعياد الميلاد والزواج',religious:'الأعياد الدينية',country:'أعياد البلد',other:'مواعيد أخرى',shopping:'المشتريات',settings:'الإعدادات',add:'إضافة',edit:'تعديل الترتيب',done:'تم',del:'مسح',name:'الاسم',date:'التاريخ',type:'النوع',time:'الوقت',note:'ملاحظة',birthday:'عيد ميلاد',anniversary:'عيد زواج',age:'السن',tone:'النغمة',preview:'تشغيل',language:'اللغة',appearance:'المظهر',color:'اللون',mode:'الوضع',light:'فاتح',dark:'داكن',auto:'تلقائي',font:'الخط',size:'التكبير',holidays:'الأعياد',religion:'الأعياد الدينية المعروضة',muslim:'إسلامية',christian:'مسيحية',both:'الاتنين',countries:'البلاد',addCountry:'إضافة بلد',data:'الحفظ والمشاركة',save:'حفظ ومشاركة',open:'فتح نسخة',merge:'عند فتح نسخة: أضف الناقص فقط وسيب اللي على الجهاز',notif:'التنبيهات',enableNotif:'تفعيل التنبيهات',qty:'الكمية',typeSearch:'اكتب حرفين للبحث',empty:'مفيش حاجة لسه',today:'النهاردة',inDays:'بعد {n} يوم',remTime:'وقت التذكير',appt:'موعد',meeting:'اجتماع',medical:'طبي',payment:'دفع',oth:'أخرى',loading:'جاري التحميل...',offline:'مفيش نت، بعرض البيانات المحفوظة',turns:'يكمل',y:'سنة',m:'شهر',d:'يوم',remove:'إزالة',saved:'تم الحفظ',opened:'تم فتح النسخة',
+ h:{ny:'رأس السنة الهجرية',mw:'المولد النبوي',rm:'بداية رمضان',af:'يوم عرفة',ef:'عيد الفطر',ea:'عيد الأضحى',xm:'عيد الميلاد المجيد',ox:'الميلاد (شرقي)',gf:'الجمعة العظيمة',es:'عيد القيامة',oe:'القيامة (شرقي)'}},
+uk:{birthdays:'Дні народження та роковини',religious:'Релігійні свята',country:'Державні свята',other:'Інші події',shopping:'Покупки',settings:'Налаштування',add:'Додати',edit:'Змінити порядок',done:'Готово',del:'Видалити',name:'Ім’я',date:'Дата',type:'Тип',time:'Час',note:'Нотатка',birthday:'День народження',anniversary:'Річниця весілля',age:'Вік',tone:'Мелодія',preview:'Грати',language:'Мова',appearance:'Вигляд',color:'Колір',mode:'Режим',light:'Світлий',dark:'Темний',auto:'Авто',font:'Шрифт',size:'Масштаб',holidays:'Свята',religion:'Які релігійні свята показувати',muslim:'Мусульманські',christian:'Християнські',both:'Обидва',countries:'Країни',addCountry:'Додати країну',data:'Збереження і обмін',save:'Зберегти і поділитися',open:'Відкрити копію',merge:'При відкритті копії: додавати лише відсутнє, нічого не стирати',notif:'Сповіщення',enableNotif:'Увімкнути сповіщення',qty:'Кількість',typeSearch:'Введіть 2 літери для пошуку',empty:'Поки порожньо',today:'Сьогодні',inDays:'через {n} дн.',remTime:'Час нагадування',appt:'Зустріч',meeting:'Нарада',medical:'Лікар',payment:'Платіж',oth:'Інше',loading:'Завантаження...',offline:'Немає інтернету, показано збережені дані',turns:'виповниться',y:'р.',m:'міс.',d:'дн.',remove:'Прибрати',saved:'Збережено',opened:'Копію відкрито',
+ h:{ny:'Ісламський Новий рік',mw:'Мавлід',rm:'Початок Рамадану',af:'День Арафат',ef:'Ід аль-Фітр',ea:'Ід аль-Адха',xm:'Різдво',ox:'Різдво (православне)',gf:'Страсна пʼятниця',es:'Великдень',oe:'Великдень (православний)'}}
+};
+Object.assign(L.en,{sections:'Sections',show:'Show',alerts:'Alerts',newSec:'Add section',secName:'Section name',item:'Item'});
+Object.assign(L.ar,{sections:'الأقسام',show:'إظهار',alerts:'التنبيهات',newSec:'إضافة قسم',secName:'اسم القسم',item:'البند'});
+Object.assign(L.uk,{sections:'Розділи',show:'Показувати',alerts:'Сповіщення',newSec:'Додати розділ',secName:'Назва розділу',item:'Пункт'});
+const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
+const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
+const COUNTRIES_FALLBACK=[['EG','Egypt'],['UA','Ukraine'],['IE','Ireland'],['SA','Saudi Arabia'],['AE','United Arab Emirates'],['GB','United Kingdom'],['US','United States'],['PL','Poland'],['DE','Germany']];
+const P="Milk|لبن|Молоко;Eggs|بيض|Яйця;Bread|عيش|Хліб;Butter|زبدة|Масло вершкове;Cheese|جبنة|Сир;Yogurt|زبادي|Йогурт;Cream|قشطة|Вершки;Rice|رز|Рис;Pasta|مكرونة|Макарони;Flour|دقيق|Борошно;Sugar|سكر|Цукор;Salt|ملح|Сіль;Tea|شاي|Чай;Coffee|قهوة|Кава;Cooking oil|زيت|Олія;Olive oil|زيت زيتون|Оливкова олія;Honey|عسل|Мед;Jam|مربى|Джем;Lentils|عدس|Сочевиця;Beans|فاصوليا|Квасоля;Chickpeas|حمص|Нут;Oats|شوفان|Вівсянка;Cereal|كورن فليكس|Пластівці;Tomato paste|صلصة|Томатна паста;Canned tuna|تونة|Тунець консервований;Chicken|فراخ|Курка;Beef|لحمة|Яловичина;Minced meat|لحمة مفرومة|Фарш;Fish|سمك|Риба;Sausage|سجق|Ковбаса;Tomatoes|طماطم|Помідори;Cucumbers|خيار|Огірки;Potatoes|بطاطس|Картопля;Onions|بصل|Цибуля;Garlic|توم|Часник;Carrots|جزر|Морква;Lettuce|خس|Салат;Peppers|فلفل|Перець;Zucchini|كوسة|Кабачки;Eggplant|باذنجان|Баклажани;Cabbage|كرنب|Капуста;Spinach|سبانخ|Шпинат;Parsley|بقدونس|Петрушка;Lemons|ليمون|Лимони;Apples|تفاح|Яблука;Bananas|موز|Банани;Oranges|برتقال|Апельсини;Grapes|عنب|Виноград;Strawberries|فراولة|Полуниця;Watermelon|بطيخ|Кавун;Mango|مانجو|Манго;Dates|بلح|Фініки;Nuts|مكسرات|Горіхи;Biscuits|بسكويت|Печиво;Chocolate|شوكولاتة|Шоколад;Chips|شيبسي|Чіпси;Juice|عصير|Сік;Water|مياه|Вода;Soft drinks|مشروبات غازية|Газована вода;Frozen vegetables|خضار مجمدة|Заморожені овочі;Ice cream|آيس كريم|Морозиво;Dish soap|سائل غسيل أطباق|Засіб для посуду;Laundry detergent|مسحوق غسيل|Пральний порошок;Fabric softener|منعم أقمشة|Кондиціонер для білизни;Bleach|كلور|Відбілювач;Floor cleaner|منظف أرضيات|Засіб для підлоги;Glass cleaner|منظف زجاج|Засіб для скла;Bathroom cleaner|منظف حمام|Засіб для ванної;Sponge|سفنجة|Губка;Trash bags|أكياس زبالة|Пакети для сміття;Paper towels|مناديل مطبخ|Паперові рушники;Tissues|مناديل|Серветки;Toilet paper|ورق تواليت|Туалетний папір;Aluminum foil|ورق ألومنيوم|Фольга;Cling film|سلوفان|Харчова плівка;Shampoo|شامبو|Шампунь;Conditioner|بلسم|Бальзам для волосся;Soap|صابون|Мило;Shower gel|شاور جل|Гель для душу;Toothpaste|معجون أسنان|Зубна паста;Toothbrush|فرشاة أسنان|Зубна щітка;Deodorant|مزيل عرق|Дезодорант;Razor|ماكينة حلاقة|Бритва;Cotton|قطن|Вата;Sanitary pads|فوط صحية|Прокладки;Diapers|حفاضات|Підгузки;Baby wipes|مناديل مبللة|Вологі серветки;Hand cream|كريم أيدي|Крем для рук;Sunscreen|واقي شمس|Сонцезахисний крем;Painkillers|مسكن|Знеболювальне;Vitamins|فيتامينات|Вітаміни;Bandages|لاصق جروح|Пластир;Batteries|بطاريات|Батарейки;Light bulbs|لمبات|Лампочки;Matches|كبريت|Сірники;Candles|شمع|Свічки;Coffee filters|فلاتر قهوة|Фільтри для кави;Spices|بهارات|Спеції;Black pepper|فلفل أسود|Чорний перець;Cumin|كمون|Зіра;Vinegar|خل|Оцет;Mayonnaise|مايونيز|Майонез;Ketchup|كاتشب|Кетчуп;Mustard|مستردة|Гірчиця;Pet food|أكل حيوانات|Корм для тварин;Cat litter|رمل قطط|Наповнювач для лотка;Pens|أقلام|Ручки;Notebook|كراسة|Зошит;Garbage bin liners|أكياس صغيرة|Маленькі пакети;Dishwasher tablets|أقراص غسالة أطباق|Таблетки для посудомийки;Air freshener|معطر جو|Освіжувач повітря;Insecticide|مبيد حشرات|Засіб від комах";
+const PROD=P.split(';').map(s=>s.split('|'));
+const $=(s,r=document)=>r.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+let S=JSON.parse(localStorage.getItem(LS)||'null')||{set:{lang:'ar',color:'#2563eb',mode:'auto',font:'system',size:100,rel:'both',countries:['EG'],merge:true,time:'09:00'},bd:[],other:[],shop:[],fired:{}};
+fix();
+const save=()=>localStorage.setItem(LS,JSON.stringify(S));
+const t=k=>(L[S.set.lang][k]??L.en[k]);
+let cur='birthdays',editing=false,audio;
+
+
+const BASE=['birthdays','religious','country','other','shopping'];
+const ICON={birthdays:'🎂',religious:'🌙',country:'🏳️',other:'📅',shopping:'🛒'};
+function fix(){S.set=S.set||{};S.set.time=S.set.time||'09:00';S.set.sec=S.set.sec||{};S.custom=S.custom||[];S.order=S.order||[];S.fired=S.fired||{}}
+const allKeys=()=>{const all=[...BASE,...S.custom.map(c=>'c_'+c.id)];const o=S.order.filter(k=>all.includes(k));return [...o,...all.filter(k=>!o.includes(k))]};
+const sc=k=>S.set.sec[k]||{};
+const shown=k=>sc(k).show!==false,alertOn=k=>sc(k).alert!==false;
+const cust=k=>S.custom.find(c=>'c_'+c.id===k);
+const secName=k=>cust(k)?cust(k).name:t(k);
+const secIcon=k=>cust(k)?cust(k).icon:ICON[k];
+function setSec(k,f,v){S.set.sec[k]=S.set.sec[k]||{};S.set.sec[k][f]=v;save();renderNav()}
+function mvSec(i,d){const a=allKeys(),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];S.order=a;save();vSet();renderNav()}
+function addSec(){const n=$('#nn').value.trim();if(!n)return;S.custom.push({id:uid(),name:n,icon:$('#ni').value.trim()||'📌',items:[]});save();vSet();renderNav()}
+function delSec(k){if(!confirm(t('del')+'?'))return;S.custom=S.custom.filter(c=>'c_'+c.id!==k);S.order=S.order.filter(x=>x!==k);save();vSet();renderNav()}
+function secPanel(){return `<details open><summary>📋 ${t('sections')}</summary><div style="width:100%">`+allKeys().map((k,i)=>{const c=cust(k),ca=!['country','shopping'].includes(k);
+ return `<div class="card item" style="width:100%"><div class="row">${c?`<input value="${esc(c.icon)}" size="2" onchange="cust('${k}').icon=this.value||'📌';save();renderNav()"><input value="${esc(c.name)}" onchange="cust('${k}').name=this.value||'?';save();renderNav()">`:`<b>${secIcon(k)} ${t(k)}</b>`}</div><div class="row"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${shown(k)?'checked':''} onchange="setSec('${k}','show',this.checked)"> ${t('show')}</label>${ca?`<label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${alertOn(k)?'checked':''} onchange="setSec('${k}','alert',this.checked)"> ${t('alerts')}</label>`:''}<button class="b g" onclick="mvSec(${i},-1)">↑</button><button class="b g" onclick="mvSec(${i},1)">↓</button>${c?`<button class="b r" onclick="delSec('${k}')">✕</button>`:''}</div></div>`}).join('')+`<div class="row"><input id="ni" size="2" placeholder="📌"><input id="nn" placeholder="${t('secName')}"><button class="b" onclick="addSec()">${t('newSec')}</button></div></div></details>`}
+function vCustom(){
+ const k=cur,c=cust(k);
+ const items=c.items.map((x,i)=>`<div class="card item"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="cust('${k}').items[${i}].done=this.checked;save();render()"><span class="${x.done?'done':''}"><b>${esc(x.text)}</b>${x.date?' · '+fmt(parse(x.date))+(x.time?' '+x.time:''):''}${x.note?'<small>'+esc(x.note)+'</small>':''}</span></label><div class="row">${x.date?`<span class="badge">${left(daysTo(parse(x.date)))}</span>`:''}${listTools(c.items,i)}</div></div>`).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head(k)+`<form class="card row" id="f"><input name="text" placeholder="${t('item')}" required><input type="date" name="date"><input type="time" name="time"><input name="note" placeholder="${t('note')}">${toneSel(S.set.tone||'chime','tn')}<button class="b">${t('add')}</button></form>`+items;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);c.items.push({id:uid(),text:f.get('text'),date:f.get('date'),time:f.get('time'),note:f.get('note'),tone:$('#tn').value,done:false});save();render()};
+}
+function applyStyle(){
+ const s=S.set,dark=s.mode==='dark'||(s.mode==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+ document.body.classList.toggle('dark',dark);
+ document.documentElement.style.setProperty('--c',s.color);
+ document.documentElement.style.fontSize=s.size+'%';
+ document.body.style.setProperty('--ff',FONTS[s.font]);
+ document.documentElement.lang=s.lang;
+ document.documentElement.dir=s.lang==='ar'?'rtl':'ltr';
+}
+function play(name){
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();let at=audio.currentTime;
+ (TONES[name]||TONES.chime).forEach(([f,d])=>{if(f){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+d)}at+=d})}catch(e){}
+}
+const toneSel=(val,id)=>`<div class="row"><select id="${id}">${Object.keys(TONES).map(k=>`<option ${k===val?'selected':''}>${k}</option>`).join('')}</select><button type="button" class="b g" onclick="play($('#${id}').value)">▶ ${t('preview')}</button></div>`;
+const fmt=d=>d.toLocaleDateString(S.set.lang==='ar'?'ar-EG':S.set.lang==='uk'?'uk-UA':'en-IE',{day:'numeric',month:'long',year:'numeric'});
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+function nextOcc(ds){const n=new Date();n.setHours(0,0,0,0);const o=parse(ds);let d=new Date(n.getFullYear(),o.getMonth(),o.getDate());if(d<n)d=new Date(n.getFullYear()+1,o.getMonth(),o.getDate());return d}
+const daysTo=d=>{const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/864e5)};
+const left=n=>n===0?t('today'):t('inDays').replace('{n}',n);
+function ageOf(ds){const b=parse(ds),n=new Date();let y=n.getFullYear()-b.getFullYear(),m=n.getMonth()-b.getMonth(),d=n.getDate()-b.getDate();if(d<0){m--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}return `${y} ${t('y')} ${m} ${t('m')} ${d} ${t('d')}`}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function renderNav(){
+ const ks=allKeys().filter(shown);ks.push('settings');
+ $('#nav').innerHTML=ks.map(k=>`<button class="${k===cur?'on':''}" onclick="go('${k}')"><span>${k==='settings'?'⚙️':secIcon(k)}</span>${k==='settings'?t('settings'):esc(secName(k))}</button>`).join('');
+}
+function go(k){cur=k;editing=false;render()}
+function render(){applyStyle();if(cur!=='settings'&&(!allKeys().includes(cur)||!shown(cur)))cur=allKeys().find(shown)||'settings';renderNav();(({birthdays:vBD,religious:vRel,country:vCountry,other:vOther,shopping:vShop,settings:vSet})[cur]||vCustom)();}
+
+function listTools(arr,i){return editing?`<span class="row"><button class="b g" onclick="mv('${cur}',${i},-1)">↑</button><button class="b g" onclick="mv('${cur}',${i},1)">↓</button><button class="b r" onclick="rm('${cur}',${i})">✕</button></span>`:`<button class="b g" onclick="rm('${cur}',${i})">${t('del')}</button>`}
+const arrOf=k=>cust(k)?cust(k).items:k==='birthdays'?S.bd:k==='other'?S.other:S.shop;
+function mv(k,i,d){const a=arrOf(k),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()}
+function rm(k,i){arrOf(k).splice(i,1);save();render()}
+const head=(k,extra='')=>`<div class="row" style="justify-content:space-between"><h2>${esc(secName(k))}</h2><button class="b g" onclick="editing=!editing;render()">${editing?t('done'):'✎ '+t('edit')}</button></div>${extra}`;
+
+function vBD(){
+ const items=S.bd.map((x,i)=>{const n=nextOcc(x.date),dl=daysTo(n),isB=x.type==='b';
+  const yrs=n.getFullYear()-parse(x.date).getFullYear();
+  return `<div class="card item"><div><b>${isB?'🎂':'💍'} ${esc(x.name)}</b><small>${fmt(parse(x.date))} · ${isB?t('age')+': '+ageOf(x.date)+' · ':''}${t('turns')} ${yrs}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="row"><span class="badge">${left(dl)}</span>${listTools(S.bd,i)}</div></div>`}).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head('birthdays')+`<form class="card row" id="f">
+ <input name="name" placeholder="${t('name')}" required>
+ <select name="type"><option value="b">${t('birthday')}</option><option value="a">${t('anniversary')}</option></select>
+ <input type="date" name="date" required>
+ <input name="note" placeholder="${t('note')}">
+ ${toneSel(S.set.tone||'chime','tn')}
+ <button class="b">${t('add')}</button></form>`+items;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);S.bd.push({id:uid(),name:f.get('name'),type:f.get('type'),date:f.get('date'),note:f.get('note'),tone:$('#tn').value});save();render()};
+}
+function vOther(){
+ const types={appt:t('appt'),meeting:t('meeting'),medical:t('medical'),payment:t('payment'),oth:t('oth')};
+ const items=S.other.map((x,i)=>`<div class="card item"><div><b>${esc(types[x.type]||x.type)}</b><small>${fmt(parse(x.date))} · ${x.time||''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="row"><span class="badge">${left(daysTo(parse(x.date)))}</span>${listTools(S.other,i)}</div></div>`).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head('other')+`<form class="card row" id="f">
+ <input type="date" name="date" required><input type="time" name="time" required value="09:00">
+ <select name="type">${Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+ <input name="note" placeholder="${t('note')}">${toneSel(S.set.tone||'chime','tn')}<button class="b">${t('add')}</button></form>`+items;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);S.other.push({id:uid(),date:f.get('date'),time:f.get('time'),type:f.get('type'),note:f.get('note'),tone:$('#tn').value});save();render()};
+}
+function vShop(){
+ const items=S.shop.map((x,i)=>`<div class="card item"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="S.shop[${i}].done=this.checked;save();render()"><span class="${x.done?'done':''}">${i+1}. <b>${esc(x.name)}</b> · ${esc(x.qty)}</span></label>${listTools(S.shop,i)}</div>`).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head('shopping')+`<form class="card row" id="f"><div class="ac"><input id="pn" autocomplete="off" placeholder="${t('typeSearch')}" required><ul id="sg" hidden></ul></div>
+ <input id="pq" placeholder="${t('qty')}" required><button class="b">${t('add')}</button></form>`+items;
+ const idx={en:0,ar:1,uk:2}[S.set.lang],inp=$('#pn'),ul=$('#sg');
+ inp.oninput=()=>{const v=inp.value.trim().toLowerCase();if(v.length<2){ul.hidden=true;return}
+  const m=PROD.map(p=>p[idx]).filter(n=>n.toLowerCase().includes(v)).slice(0,8);
+  ul.innerHTML=m.map(n=>`<li>${n}</li>`).join('');ul.hidden=!m.length};
+ ul.onclick=e=>{if(e.target.tagName==='LI'){inp.value=e.target.textContent;ul.hidden=true;$('#pq').focus()}};
+ $('#f').onsubmit=e=>{e.preventDefault();S.shop.push({id:uid(),name:inp.value.trim(),qty:$('#pq').value.trim(),done:false});save();render()};
+}
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function orthEaster(y){const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=((d+e+114)%31)+1;const j=new Date(y,mo-1,da);j.setDate(j.getDate()+13);return j}
+function islamic(y){const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'numeric',day:'numeric'}),r=[];
+ const want={'1-1':'ny','3-12':'mw','9-1':'rm','12-9':'af','10-1':'ef','12-10':'ea'};
+ for(let d=new Date(y,0,1);d.getFullYear()===y;d.setDate(d.getDate()+1)){const p=Object.fromEntries(f.formatToParts(d).map(x=>[x.type,x.value]));const k=p.month+'-'+p.day;if(want[k])r.push({k:want[k],date:new Date(d),rel:'m'})}return r}
+function christian(y){const e=easter(y),g=new Date(e);g.setDate(g.getDate()-2);return[{k:'xm',date:new Date(y,11,25),rel:'c'},{k:'ox',date:new Date(y,0,7),rel:'c'},{k:'gf',date:g,rel:'c'},{k:'es',date:e,rel:'c'},{k:'oe',date:orthEaster(y),rel:'c'}]}
+function relEvents(){const n=new Date();n.setHours(0,0,0,0);const y=n.getFullYear();let all=[];[y,y+1].forEach(Y=>{if(S.set.rel!=='c')all.push(...islamic(Y));if(S.set.rel!=='m')all.push(...christian(Y))});
+ return all.filter(e=>e.date>=n).sort((a,b)=>a.date-b.date)}
+function vRel(){
+ const ev=relEvents().slice(0,14);
+ $('#main').innerHTML=`<h2>${t('religious')}</h2>`+ev.map(e=>`<div class="card item"><div><b>${e.rel==='m'?'🌙':'✝️'} ${t('h')[e.k]||L.en.h[e.k]}</b><small>${fmt(e.date)}</small></div><span class="badge">${left(daysTo(e.date))}</span></div>`).join('');
+}
+
+async function holidaysOf(cc){
+ const y=new Date().getFullYear(),out=[];
+ for(const Y of [y,y+1]){const key=`hol_${cc}_${Y}`;let d=localStorage.getItem(key);
+  if(!d){try{const r=await fetch(`https://date.nager.at/api/v3/PublicHolidays/${Y}/${cc}`);if(r.ok){d=await r.text();localStorage.setItem(key,d)}}catch(e){}}
+  if(d)try{out.push(...JSON.parse(d).map(h=>({cc,date:parse(h.date),name:S.set.lang==='en'?h.name:h.localName||h.name})))}catch(e){}}
+ return out}
+async function vCountry(){
+ $('#main').innerHTML=`<h2>${t('country')}</h2><p>${t('loading')}</p>`;
+ let all=[];for(const cc of S.set.countries)all.push(...await holidaysOf(cc));
+ const n=new Date();n.setHours(0,0,0,0);all=all.filter(h=>h.date>=n).sort((a,b)=>a.date-b.date).slice(0,40);
+ if(cur!=='country')return;
+ $('#main').innerHTML=`<h2>${t('country')}</h2>`+(all.map(h=>`<div class="card item"><div><b>${esc(h.name)}</b><small>${h.cc} · ${fmt(h.date)}</small></div><span class="badge">${left(daysTo(h.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
+}
+async function loadCountries(){
+ let c=localStorage.getItem('countries');
+ if(!c){try{const r=await fetch('https://date.nager.at/api/v3/AvailableCountries');if(r.ok){c=await r.text();localStorage.setItem('countries',c)}}catch(e){}}
+ try{return JSON.parse(c).map(x=>[x.countryCode,x.name])}catch(e){return COUNTRIES_FALLBACK}
+}
+
+async function vSet(){
+ const s=S.set,cs=await loadCountries();if(cur!=='settings')return;
+ const lang=Object.entries({ar:'العربية',en:'English',uk:'Українська'}).map(([k,v])=>`<option value="${k}" ${s.lang===k?'selected':''}>${v}</option>`).join('');
+ const nm=Object.fromEntries(cs);
+ $('#main').innerHTML=`<h2>${t('settings')}</h2>
+ <details open><summary>🌐 ${t('language')}</summary><div><select id="sl">${lang}</select></div></details>
+ <details><summary>🎨 ${t('appearance')}</summary><div>
+  <label>${t('color')}<input type="color" id="sc" value="${s.color}"></label>
+  <label>${t('mode')}<select id="sm"><option value="auto" ${s.mode==='auto'?'selected':''}>${t('auto')}</option><option value="light" ${s.mode==='light'?'selected':''}>${t('light')}</option><option value="dark" ${s.mode==='dark'?'selected':''}>${t('dark')}</option></select></label>
+  <label>${t('font')}<select id="sf">${Object.keys(FONTS).map(k=>`<option ${s.font===k?'selected':''}>${k}</option>`).join('')}</select></label>
+  <label>${t('size')}: <span id="sv">${s.size}</span>%<input type="range" id="ss" min="70" max="160" step="5" value="${s.size}"></label></div></details>
+ ${secPanel()}
+ <details><summary>🌙 ${t('holidays')}</summary><div>
+  <label>${t('religion')}<select id="sr"><option value="both" ${s.rel==='both'?'selected':''}>${t('both')}</option><option value="m" ${s.rel==='m'?'selected':''}>${t('muslim')}</option><option value="c" ${s.rel==='c'?'selected':''}>${t('christian')}</option></select></label>
+  <label>${t('countries')}</label>
+  ${s.countries.map(c=>`<div class="row"><span>${c} · ${esc(nm[c]||'')}</span><button class="b r" onclick="S.set.countries=S.set.countries.filter(x=>x!=='${c}');save();vSet()">${t('remove')}</button></div>`).join('')}
+  <div class="row"><select id="ac">${cs.map(([c,n])=>`<option value="${c}">${c} · ${esc(n)}</option>`).join('')}</select><button class="b" onclick="const v=$('#ac').value;if(!S.set.countries.includes(v))S.set.countries.push(v);save();vSet()">${t('addCountry')}</button></div></div></details>
+ <details><summary>🔔 ${t('notif')}</summary><div>
+  <button class="b" onclick="Notification.requestPermission()">${t('enableNotif')}</button>
+  <label>${t('remTime')}<input type="time" id="st" value="${s.time}"></label>
+  <label>${t('tone')}</label>${toneSel(s.tone||'chime','stn')}</div></details>
+ <details><summary>💾 ${t('data')}</summary><div>
+  <label class="row" style="flex-direction:row"><input type="checkbox" id="smg" ${s.merge?'checked':''}> ${t('merge')}</label>
+  <button class="b" onclick="exportData()">${t('save')}</button>
+  <button class="b g" onclick="$('#fi').click()">${t('open')}</button>
+  <input type="file" id="fi" accept=".json,application/json" hidden></div></details>`;
+ $('#sl').onchange=e=>{s.lang=e.target.value;save();render()};
+ $('#sc').oninput=e=>{s.color=e.target.value;save();applyStyle()};
+ $('#sm').onchange=e=>{s.mode=e.target.value;save();applyStyle()};
+ $('#sf').onchange=e=>{s.font=e.target.value;save();applyStyle()};
+ $('#ss').oninput=e=>{s.size=+e.target.value;$('#sv').textContent=s.size;save();applyStyle()};
+ $('#sr').onchange=e=>{s.rel=e.target.value;save()};
+ $('#st').onchange=e=>{s.time=e.target.value;save()};
+ $('#stn').onchange=e=>{s.tone=e.target.value;save()};
+ $('#smg').onchange=e=>{s.merge=e.target.checked;save()};
+ $('#fi').onchange=e=>importData(e.target.files[0]);
+}
+
+async function exportData(){
+ const json=JSON.stringify({app:'reminder',v:1,data:S},null,1),name=`reminder-${iso(new Date())}.json`;
+ const file=new File([json],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Reminder'});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+}
+function importData(f){
+ if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const inc=JSON.parse(r.result).data;
+  if(S.set.merge){
+   const key=(k,x)=>k==='bd'?x.name+x.date+x.type:k==='other'?x.date+x.time+x.type+x.note:x.name.toLowerCase();
+   ['bd','other','shop'].forEach(k=>{const have=new Set(S[k].map(x=>key(k,x)));(inc[k]||[]).forEach(x=>{if(!have.has(key(k,x))){S[k].push(x);have.add(key(k,x))}})});
+   (inc.custom||[]).forEach(c=>{const m=S.custom.find(x=>x.id===c.id);if(!m)S.custom.push(c);else{const have=new Set(m.items.map(i=>i.text+i.date));c.items.forEach(i=>{if(!have.has(i.text+i.date))m.items.push(i)})}});
+   inc.set&&inc.set.countries&&inc.set.countries.forEach(c=>{if(!S.set.countries.includes(c))S.set.countries.push(c)});
+  }else{const keep=S.set.merge;S=inc;fix();S.set.merge=keep}
+  fix();save();render();alert(t('opened'))}catch(e){alert('Invalid file')}};
+ r.readAsText(f);
+}
+
+function due(){
+ const now=new Date(),list=[],set=S.set,[hh,mm]=set.time.split(':').map(Number);
+ const at=(d,h,m)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m);
+ if(alertOn('birthdays'))S.bd.forEach(x=>{const o=parse(x.date),d=new Date(now.getFullYear(),o.getMonth(),o.getDate());list.push({key:x.id+iso(d),time:at(d,hh,mm),title:(x.type==='b'?'🎂 ':'💍 ')+x.name,body:x.note,tone:x.tone})});
+ if(alertOn('other'))S.other.forEach(x=>{const d=parse(x.date),[h,m]=(x.time||'09:00').split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:'📅 '+x.note,body:x.date+' '+x.time,tone:x.tone})});
+ if(alertOn('religious'))relEvents().slice(0,3).forEach(e=>list.push({key:'r'+e.k+iso(e.date),time:at(e.date,hh,mm),title:t('h')[e.k],body:'',tone:set.tone}));
+ S.custom.forEach(c=>{if(alertOn('c_'+c.id))c.items.forEach(x=>{if(!x.date||x.done)return;const d=parse(x.date),[h,m]=(x.time||set.time).split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:c.icon+' '+x.text,body:x.note,tone:x.tone})})});
+ list.forEach(ev=>{const diff=now-ev.time;if(diff>=0&&diff<12*36e5&&!S.fired[ev.key]){S.fired[ev.key]=1;save();play(ev.tone||set.tone||'chime');
+  if('Notification'in window&&Notification.permission==='granted')new Notification(ev.title,{body:ev.body||''})}});
+}
+setInterval(due,30000);
+render();due();
+</script>
+</body>
+</html>
