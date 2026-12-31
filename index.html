@@ -50,6 +50,9 @@ label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--mut
 .done{text-decoration:line-through;opacity:.6}
 .badge{background:var(--c);color:#fff;border-radius:20px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
 h2{margin-top:0}
+.chip{border:1px solid var(--bd);background:var(--bg);border-radius:8px;padding:4px 10px;font-size:.85rem}
+.nt{color:var(--mut);font-size:.9rem}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--bd);text-align:center;font-size:.9rem}tr.today{background:var(--c);color:#fff}.sc{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -73,6 +76,11 @@ uk:{birthdays:'Дні народження та роковини',religious:'Р�
 Object.assign(L.en,{tn:{chime:'Chime',bell:'Bell',soft:'Soft',alert:'Alert',melody:'Melody',low:'Low'},fn:{system:'System',serif:'Serif',tahoma:'Tahoma',mono:'Monospace',round:'Rounded'},sections:'Sections',show:'Show',alerts:'Alerts',newSec:'Add section',secName:'Section name',item:'Item'});
 Object.assign(L.ar,{tn:{chime:'رنين',bell:'جرس',soft:'هادئة',alert:'تنبيه',melody:'لحن',low:'خفيضة'},fn:{system:'النظام',serif:'بحواف',tahoma:'تاهوما',mono:'أحادي المسافة',round:'مستدير'},sections:'الأقسام',show:'إظهار',alerts:'التنبيهات',newSec:'إضافة قسم',secName:'اسم القسم',item:'البند'});
 Object.assign(L.uk,{tn:{chime:'Дзвінок',bell:'Дзвоник',soft:'М’яка',alert:'Сигнал',melody:'Мелодія',low:'Низька'},fn:{system:'Системний',serif:'З засічками',tahoma:'Tahoma',mono:'Моноширинний',round:'Округлий'},sections:'Розділи',show:'Показувати',alerts:'Сповіщення',newSec:'Додати розділ',secName:'Назва розділу',item:'Пункт'});
+Object.assign(L.en,{ramadan:'Ramadan Timetable',city:'City (e.g. Cairo)',countryL:'Country',imsak:'Imsak',fajr:'Fajr',iftar:'Iftar',ramDay:'Day',showTT:'Show timetable',clearCity:'Remove city',ramErr:'Could not load. Check the city name and your internet.',update:'Save changes',cancel:'Cancel',married:'Together for'});
+Object.assign(L.ar,{ramadan:'إمساكية رمضان',city:'المدينة (مثال: Cairo)',countryL:'الدولة',imsak:'الإمساك',fajr:'الفجر',iftar:'المغرب (الإفطار)',ramDay:'اليوم',showTT:'عرض الإمساكية',clearCity:'مسح المدينة',ramErr:'ما قدرتش أحمّل. اتأكد من اسم المدينة ومن النت.',update:'حفظ التعديل',cancel:'إلغاء',married:'مدة الجواز'});
+Object.assign(L.uk,{ramadan:'Розклад Рамадану',city:'Місто (напр. Cairo)',countryL:'Країна',imsak:'Імсак',fajr:'Фаджр',iftar:'Іфтар',ramDay:'День',showTT:'Показати розклад',clearCity:'Видалити місто',ramErr:'Не вдалося завантажити. Перевірте назву міста та інтернет.',update:'Зберегти зміни',cancel:'Скасувати',married:'У шлюбі'});
+Object.assign(L.en,{edit1:'Edit'});Object.assign(L.ar,{edit1:'تعديل'});Object.assign(L.uk,{edit1:'Змінити'});
+Object.assign(L.en,{before:'Alert minutes before'});Object.assign(L.ar,{before:'التنبيه قبل (دقائق)'});Object.assign(L.uk,{before:'Сповістити за (хв)'});
 const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
 const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
 const COUNTRIES_FALLBACK=[['EG','Egypt'],['UA','Ukraine'],['IE','Ireland'],['SA','Saudi Arabia'],['AE','United Arab Emirates'],['GB','United Kingdom'],['US','United States'],['PL','Poland'],['DE','Germany']];
@@ -87,8 +95,8 @@ const t=k=>(L[S.set.lang][k]??L.en[k]);
 let cur='birthdays',editing=false,audio;
 
 
-const BASE=['birthdays','religious','country','other','shopping'];
-const ICON={birthdays:'🎂',religious:'🌙',country:'🏳️',other:'📅',shopping:'🛒'};
+const BASE=['birthdays','religious','country','other','shopping','ramadan'];
+const ICON={birthdays:'🎂',religious:'🌙',country:'🏳️',other:'📅',shopping:'🛒',ramadan:'🕌'};
 function fix(){S.set=S.set||{};S.set.time=S.set.time||'09:00';S.set.sec=S.set.sec||{};S.custom=S.custom||[];S.order=S.order||[];S.fired=S.fired||{}}
 const allKeys=()=>{const all=[...BASE,...S.custom.map(c=>'c_'+c.id)];const o=S.order.filter(k=>all.includes(k));return [...o,...all.filter(k=>!o.includes(k))]};
 const sc=k=>S.set.sec[k]||{};
@@ -107,10 +115,28 @@ function vAddSec(){
  $('#f').onsubmit=e=>{e.preventDefault();const id=uid();S.custom.push({id,name:$('#nn').value.trim(),icon:$('#ni').value.trim()||'📌',items:[]});save();cur='c_'+id;render()};
 }
 function vCustom(){
- const k=cur,c=cust(k);
- const items=c.items.map((x,i)=>`<div class="card item"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="cust('${k}').items[${i}].done=this.checked;save();render()"><span class="${x.done?'done':''}"><b>${esc(x.text)}</b>${x.date?' · '+fmt(parse(x.date))+(x.time?' '+tm(x.time):''):''}${x.note?'<small>'+esc(x.note)+'</small>':''}</span></label><div class="row">${x.date?`<span class="badge">${left(daysTo(parse(x.date)))}</span>`:''}${listTools(c.items,i)}</div></div>`).join('')||`<p>${t('empty')}</p>`;
- $('#main').innerHTML=head(k)+`<form class="card row" id="f"><input name="text" placeholder="${t('item')}" required><input type="date" name="date"><input type="time" name="time"><input name="note" placeholder="${t('note')}">${toneSel(S.set.tone||'chime','tn')}<button class="b">${t('add')}</button></form>`+items;
- $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);c.items.push({id:uid(),text:f.get('text'),date:f.get('date'),time:f.get('time'),note:f.get('note'),tone:$('#tn').value,done:false});save();render()};
+ const k=cur,c=cust(k),e=eIdx!=null?c.items[eIdx]:{};
+ const items=c.items.map((x,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="cust('${k}').items[${i}].done=this.checked;save();render()"><b class="${x.done?'done':''}">${esc(x.text)}</b>${x.note?`<span class="nt">${esc(x.note)}</span>`:''}</label>${listTools(c.items,i)}</div>${x.date?`<div class="row" style="margin-top:8px"><span class="chip">📅 ${fmt(parse(x.date))}</span>${x.time?`<span class="chip">🕒 ${tm(x.time)}</span>`:''}<span class="chip">⏳ ${left(daysTo(parse(x.date)))}</span></div>`:''}</div>`).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head(k)+`<form class="card row" id="f"><input name="text" value="${esc(e.text||'')}" placeholder="${t('item')}" required><input type="date" name="date" value="${e.date||''}"><input type="time" name="time" value="${e.time||''}"><input name="note" value="${esc(e.note||'')}" placeholder="${t('note')}">${toneSel(e.tone||S.set.tone||'chime','tn')}<button class="b">${btnTxt()}</button>${cancelBtn()}</form>`+items;
+ $('#f').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);put(c.items,{text:f.get('text'),date:f.get('date'),time:f.get('time'),note:f.get('note'),tone:$('#tn').value,done:e.done||false})};
+}
+function ramYear(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{year:'numeric',month:'numeric'}).formatToParts(new Date()).map(x=>[x.type,x.value]));let y=parseInt(p.year);if(parseInt(p.month)>9)y++;return y}
+async function ramLoad(city,cc,hy){
+ const r=await fetch(`https://api.aladhan.com/v1/hijriCalendarByCity/${hy}/9?city=${encodeURIComponent(city)}&country=${encodeURIComponent(cc)}`);
+ const j=await r.json();if(!r.ok||!j.data||!j.data.length)throw 0;
+ const c=s=>String(s).split(' ')[0];
+ return j.data.map(d=>{const[a,b,y]=d.date.gregorian.date.split('-');return{g:`${y}-${b}-${a}`,h:parseInt(d.date.hijri.day),imsak:c(d.timings.Imsak),fajr:c(d.timings.Fajr),maghrib:c(d.timings.Maghrib)}})}
+async function vRam(){
+ const cs=await loadCountries();if(cur!=='ramadan')return;
+ const hy=ramYear();let r=S.ram;
+ if(r&&r.hy<hy){try{r.days=await ramLoad(r.city,r.cc,hy);r.hy=hy;save()}catch(e){}}
+ if(cur!=='ramadan')return;
+ const cc0=r?r.cc:(S.set.countries[0]||'EG'),today=iso(new Date());
+ const dl={weekday:'short',day:'numeric',month:'short'};
+ const table=r?`<div class="card"><b>${esc(r.city)} · ${esc(rn(r.cc))} · ${num(r.hy)}</b><div class="sc"><table><tr><th>${t('ramDay')}</th><th>${t('date')}</th><th>${t('imsak')}</th><th>${t('fajr')}</th><th>${t('iftar')}</th></tr>${r.days.map(d=>`<tr class="${d.g===today?'today':''}"><td>${num(d.h)}</td><td>${parse(d.g).toLocaleDateString(loc(),dl)}</td><td>${tm(d.imsak)}</td><td>${tm(d.fajr)}</td><td>${tm(d.maghrib)}</td></tr>`).join('')}</table></div></div>`:`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=`<h2>${esc(secName('ramadan'))}</h2><form class="card row" id="f"><input id="rc" value="${esc(r?r.city:'')}" placeholder="${t('city')}" required><select id="rk">${[...cs].sort((a,b)=>rn(a[0]).localeCompare(rn(b[0]),loc())).map(([c])=>`<option value="${c}" ${c===cc0?'selected':''}>${esc(rn(c))}</option>`).join('')}</select><button class="b" id="rb">${t('showTT')}</button>${r?`<button type="button" class="b r" onclick="S.ram=null;save();vRam()">${t('clearCity')}</button>`:''}</form><label class="card row" style="flex-direction:row;color:inherit">${t('before')} <input type="number" id="rbm" min="0" max="60" style="width:80px" value="${S.set.ramBefore??10}" onchange="S.set.ramBefore=+this.value;save()"></label><p id="rm" class="nt"></p>`+table;
+ $('#f').onsubmit=async ev=>{ev.preventDefault();const city=$('#rc').value.trim(),cc=$('#rk').value;$('#rb').disabled=true;$('#rm').textContent=t('loading');
+  try{const days=await ramLoad(city,cc,hy);S.ram={city,cc,hy,days};save();vRam()}catch(e){$('#rm').textContent=t('ramErr');$('#rb').disabled=false}};
 }
 function applyStyle(){
  const s=S.set,dark=s.mode==='dark'||(s.mode==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
@@ -121,10 +147,12 @@ function applyStyle(){
  document.documentElement.lang=s.lang;
  document.documentElement.dir=s.lang==='ar'?'rtl':'ltr';
 }
-function play(name){
- try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();let at=audio.currentTime;
- (TONES[name]||TONES.chime).forEach(([f,d])=>{if(f){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+d)}at+=d})}catch(e){}
+async function play(name){
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')await audio.resume();
+ let at=audio.currentTime+.05;
+ (TONES[name]||TONES.chime).forEach(([f,d])=>{if(f){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.5,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+d+.02)}at+=d})}catch(e){}
 }
+document.addEventListener('click',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch(e){}},{once:false});
 const toneSel=(val,id)=>`<div class="row"><select id="${id}">${Object.keys(TONES).map(k=>`<option value="${k}" ${k===val?'selected':''}>${t('tn')[k]}</option>`).join('')}</select><button type="button" class="b g" onclick="play($('#${id}').value)">▶ ${t('preview')}</button></div>`;
 const loc=()=>({ar:'ar-EG',uk:'uk-UA',en:'en-IE'})[S.set.lang];
 const num=n=>Number(n).toLocaleString(loc());
@@ -143,47 +171,54 @@ function renderNav(){
  const ks=allKeys().filter(shown);
  $('#nav').innerHTML=ks.map(k=>`<button class="${k===cur?'on':''}" onclick="go('${k}')"><span>${secIcon(k)}</span>${esc(secName(k))}</button>`).join('')+`<button class="${cur==='addsec'?'on':''}" onclick="go('addsec')"><span>＋</span>${t('newSec')}</button><button class="last ${cur==='settings'?'on':''}" onclick="go('settings')"><span>⚙️</span>${t('settings')}</button>`;
 }
-function go(k){cur=k;editing=false;render()}
-function render(){applyStyle();if(cur!=='settings'&&cur!=='addsec'&&(!allKeys().includes(cur)||!shown(cur)))cur=allKeys().find(shown)||'settings';renderNav();(({birthdays:vBD,religious:vRel,country:vCountry,other:vOther,shopping:vShop,settings:vSet,addsec:vAddSec})[cur]||vCustom)();}
+function go(k){cur=k;editing=false;eIdx=null;render()}
+let eIdx=null;
+function ed(i){eIdx=i;editing=false;render();scrollTo(0,0)}
+function put(arr,o){if(eIdx!=null)Object.assign(arr[eIdx],o);else arr.push({id:uid(),...o});eIdx=null;save();render()}
+const btnTxt=()=>eIdx!=null?t('update'):t('add');
+const cancelBtn=()=>eIdx!=null?`<button type="button" class="b g" onclick="eIdx=null;render()">${t('cancel')}</button>`:'';
+function render(){applyStyle();if(cur!=='settings'&&cur!=='addsec'&&(!allKeys().includes(cur)||!shown(cur)))cur=allKeys().find(shown)||'settings';renderNav();(({birthdays:vBD,religious:vRel,country:vCountry,other:vOther,shopping:vShop,settings:vSet,addsec:vAddSec,ramadan:vRam})[cur]||vCustom)();}
 
-function listTools(arr,i){return editing?`<span class="row"><button class="b g" onclick="mv('${cur}',${i},-1)">↑</button><button class="b g" onclick="mv('${cur}',${i},1)">↓</button><button class="b r" onclick="rm('${cur}',${i})">✕</button></span>`:`<button class="b g" onclick="rm('${cur}',${i})">${t('del')}</button>`}
+function listTools(arr,i){return editing?`<span class="row"><button class="b g" onclick="mv('${cur}',${i},-1)">↑</button><button class="b g" onclick="mv('${cur}',${i},1)">↓</button><button class="b r" onclick="rm('${cur}',${i})">✕</button></span>`:`<span class="row"><button class="b g" onclick="ed(${i})">✎ ${t('edit1')}</button><button class="b g" onclick="rm('${cur}',${i})">${t('del')}</button></span>`}
 const arrOf=k=>cust(k)?cust(k).items:k==='birthdays'?S.bd:k==='other'?S.other:S.shop;
 function mv(k,i,d){const a=arrOf(k),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()}
 function rm(k,i){arrOf(k).splice(i,1);save();render()}
 const head=(k,extra='')=>`<div class="row" style="justify-content:space-between"><h2>${esc(secName(k))}</h2><button class="b g" onclick="editing=!editing;render()">${editing?t('done'):'✎ '+t('edit')}</button></div>${extra}`;
 
 function vBD(){
- const items=S.bd.map((x,i)=>{const n=nextOcc(x.date),dl=daysTo(n),isB=x.type==='b';
-  const yrs=n.getFullYear()-parse(x.date).getFullYear();
-  return `<div class="card item"><div><b>${isB?'🎂':'💍'} ${esc(x.name)}</b><small>${fmt(parse(x.date))} · ${isB?t('age')+': '+ageOf(x.date)+' · ':''}${t('turns')} ${num(yrs)}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="row"><span class="badge">${left(dl)}</span>${listTools(S.bd,i)}</div></div>`}).join('')||`<p>${t('empty')}</p>`;
+ const e=eIdx!=null?S.bd[eIdx]:{};
+ const items=S.bd.map((x,i)=>{const n=nextOcc(x.date),isB=x.type==='b',yrs=n.getFullYear()-parse(x.date).getFullYear();
+  return `<div class="card"><div class="row" style="justify-content:space-between"><div class="row"><b>${isB?'🎂':'💍'} ${esc(x.name)}</b>${x.note?`<span class="nt">${esc(x.note)}</span>`:''}</div>${listTools(S.bd,i)}</div><div class="row" style="margin-top:8px"><span class="chip">📅 ${fmt(parse(x.date))}</span><span class="chip">${isB?t('age'):t('married')}: ${ageOf(x.date)}</span><span class="chip">${t('turns')} ${num(yrs)}</span><span class="chip">⏳ ${left(daysTo(n))}</span></div></div>`}).join('')||`<p>${t('empty')}</p>`;
  $('#main').innerHTML=head('birthdays')+`<form class="card row" id="f">
- <input name="name" placeholder="${t('name')}" required>
- <select name="type"><option value="b">${t('birthday')}</option><option value="a">${t('anniversary')}</option></select>
- <input type="date" name="date" required>
- <input name="note" placeholder="${t('note')}">
- ${toneSel(S.set.tone||'chime','tn')}
- <button class="b">${t('add')}</button></form>`+items;
- $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);S.bd.push({id:uid(),name:f.get('name'),type:f.get('type'),date:f.get('date'),note:f.get('note'),tone:$('#tn').value});save();render()};
+ <input name="name" value="${esc(e.name||'')}" placeholder="${t('name')}" required>
+ <select name="type"><option value="b" ${e.type!=='a'?'selected':''}>${t('birthday')}</option><option value="a" ${e.type==='a'?'selected':''}>${t('anniversary')}</option></select>
+ <input type="date" name="date" value="${e.date||''}" required>
+ <input name="note" value="${esc(e.note||'')}" placeholder="${t('note')}">
+ ${toneSel(e.tone||S.set.tone||'chime','tn')}
+ <button class="b">${btnTxt()}</button>${cancelBtn()}</form>`+items;
+ $('#f').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);put(S.bd,{name:f.get('name'),type:f.get('type'),date:f.get('date'),note:f.get('note'),tone:$('#tn').value})};
 }
 function vOther(){
+ const e=eIdx!=null?S.other[eIdx]:{};
  const types={appt:t('appt'),meeting:t('meeting'),medical:t('medical'),payment:t('payment'),oth:t('oth')};
- const items=S.other.map((x,i)=>`<div class="card item"><div><b>${esc(types[x.type]||x.type)}</b><small>${fmt(parse(x.date))} · ${x.time?tm(x.time):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="row"><span class="badge">${left(daysTo(parse(x.date)))}</span>${listTools(S.other,i)}</div></div>`).join('')||`<p>${t('empty')}</p>`;
+ const items=S.other.map((x,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div class="row"><b>${esc(types[x.type]||x.type)}</b>${x.note?`<span class="nt">${esc(x.note)}</span>`:''}</div>${listTools(S.other,i)}</div><div class="row" style="margin-top:8px"><span class="chip">📅 ${fmt(parse(x.date))}</span><span class="chip">🕒 ${x.time?tm(x.time):''}</span><span class="chip">⏳ ${left(daysTo(parse(x.date)))}</span></div></div>`).join('')||`<p>${t('empty')}</p>`;
  $('#main').innerHTML=head('other')+`<form class="card row" id="f">
- <input type="date" name="date" required><input type="time" name="time" required value="09:00">
- <select name="type">${Object.entries(types).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
- <input name="note" placeholder="${t('note')}">${toneSel(S.set.tone||'chime','tn')}<button class="b">${t('add')}</button></form>`+items;
- $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);S.other.push({id:uid(),date:f.get('date'),time:f.get('time'),type:f.get('type'),note:f.get('note'),tone:$('#tn').value});save();render()};
+ <input type="date" name="date" value="${e.date||''}" required><input type="time" name="time" required value="${e.time||'09:00'}">
+ <select name="type">${Object.entries(types).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v}</option>`).join('')}</select>
+ <input name="note" value="${esc(e.note||'')}" placeholder="${t('note')}">${toneSel(e.tone||S.set.tone||'chime','tn')}<button class="b">${btnTxt()}</button>${cancelBtn()}</form>`+items;
+ $('#f').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);put(S.other,{date:f.get('date'),time:f.get('time'),type:f.get('type'),note:f.get('note'),tone:$('#tn').value})};
 }
 function vShop(){
- const items=S.shop.map((x,i)=>`<div class="card item"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="S.shop[${i}].done=this.checked;save();render()"><span class="${x.done?'done':''}">${num(i+1)}. <b>${esc(x.name)}</b> · ${esc(x.qty)}</span></label><input value="${esc(x.note||'')}" placeholder="${t('note')}" style="flex:1;min-width:120px" onchange="S.shop[${i}].note=this.value;save()">${listTools(S.shop,i)}</div>`).join('')||`<p>${t('empty')}</p>`;
- $('#main').innerHTML=head('shopping')+`<form class="card row" id="f"><div class="ac"><input id="pn" autocomplete="off" placeholder="${t('typeSearch')}" required><ul id="sg" hidden></ul></div>
- <input id="pq" placeholder="${t('qty')}" required><button class="b">${t('add')}</button></form>`+items;
+ const e=eIdx!=null?S.shop[eIdx]:{};
+ const items=S.shop.map((x,i)=>`<div class="card item"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${x.done?'checked':''} onchange="S.shop[${i}].done=this.checked;save();render()"><span class="${x.done?'done':''}">${num(i+1)}. <b>${esc(x.name)}</b></span></label><div class="row" style="flex:1"><span class="chip">${esc(x.qty)}</span>${x.note?`<span class="nt">${esc(x.note)}</span>`:''}</div>${listTools(S.shop,i)}</div>`).join('')||`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=head('shopping')+`<form class="card row" id="f"><div class="ac"><input id="pn" value="${esc(e.name||'')}" autocomplete="off" placeholder="${t('typeSearch')}" required><ul id="sg" hidden></ul></div>
+ <input id="pq" value="${esc(e.qty||'')}" placeholder="${t('qty')}" required><input id="pt" value="${esc(e.note||'')}" placeholder="${t('note')}"><button class="b">${btnTxt()}</button>${cancelBtn()}</form>`+items;
  const idx={en:0,ar:1,uk:2}[S.set.lang],inp=$('#pn'),ul=$('#sg');
  inp.oninput=()=>{const v=inp.value.trim().toLowerCase();if(v.length<2){ul.hidden=true;return}
   const m=PROD.map(p=>p[idx]).filter(n=>n.toLowerCase().includes(v)).slice(0,8);
   ul.innerHTML=m.map(n=>`<li>${n}</li>`).join('');ul.hidden=!m.length};
- ul.onclick=e=>{if(e.target.tagName==='LI'){inp.value=e.target.textContent;ul.hidden=true;$('#pq').focus()}};
- $('#f').onsubmit=e=>{e.preventDefault();S.shop.push({id:uid(),name:inp.value.trim(),qty:$('#pq').value.trim(),done:false});save();render()};
+ ul.onclick=ev=>{if(ev.target.tagName==='LI'){inp.value=ev.target.textContent;ul.hidden=true;$('#pq').focus()}};
+ $('#f').onsubmit=ev=>{ev.preventDefault();put(S.shop,{name:inp.value.trim(),qty:$('#pq').value.trim(),note:$('#pt').value.trim(),done:e.done||false})};
 }
 
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
@@ -270,6 +305,7 @@ function importData(f){
   if(S.set.merge){
    const key=(k,x)=>k==='bd'?x.name+x.date+x.type:k==='other'?x.date+x.time+x.type+x.note:x.name.toLowerCase();
    ['bd','other','shop'].forEach(k=>{const have=new Set(S[k].map(x=>key(k,x)));(inc[k]||[]).forEach(x=>{if(!have.has(key(k,x))){S[k].push(x);have.add(key(k,x))}})});
+   if(!S.ram&&inc.ram)S.ram=inc.ram;
    (inc.custom||[]).forEach(c=>{const m=S.custom.find(x=>x.id===c.id);if(!m)S.custom.push(c);else{const have=new Set(m.items.map(i=>i.text+i.date));c.items.forEach(i=>{if(!have.has(i.text+i.date))m.items.push(i)})}});
    inc.set&&inc.set.countries&&inc.set.countries.forEach(c=>{if(!S.set.countries.includes(c))S.set.countries.push(c)});
   }else{const keep=S.set.merge;S=inc;fix();S.set.merge=keep}
@@ -284,7 +320,8 @@ function due(){
  if(alertOn('other'))S.other.forEach(x=>{const d=parse(x.date),[h,m]=(x.time||'09:00').split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:'📅 '+x.note,body:fmt(d)+' '+tm(x.time||'09:00'),tone:x.tone})});
  if(alertOn('religious'))relEvents().slice(0,3).forEach(e=>list.push({key:'r'+e.k+iso(e.date),time:at(e.date,hh,mm),title:t('h')[e.k],body:'',tone:set.tone}));
  S.custom.forEach(c=>{if(alertOn('c_'+c.id))c.items.forEach(x=>{if(!x.date||x.done)return;const d=parse(x.date),[h,m]=(x.time||set.time).split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:c.icon+' '+x.text,body:x.note,tone:x.tone})})});
- list.forEach(ev=>{const diff=now-ev.time;if(diff>=0&&diff<12*36e5&&!S.fired[ev.key]){S.fired[ev.key]=1;save();play(ev.tone||set.tone||'chime');
+ if(alertOn('ramadan')&&S.ram){const bf=S.set.ramBefore??10;S.ram.days.forEach(d=>{[['imsak','🌙 '+t('imsak')],['maghrib','🌇 '+t('iftar')]].forEach(([f,ti])=>{const[a1,a2]=d[f].split(':').map(Number),dt=parse(d.g);list.push({key:'ram'+d.g+f,time:new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),a1,a2-bf),title:ti,body:tm(d[f]),tone:set.tone,win:30*6e4})})})}
+ list.forEach(ev=>{const diff=now-ev.time;if(diff>=0&&diff<(ev.win||12*36e5)&&!S.fired[ev.key]){S.fired[ev.key]=1;save();play(ev.tone||set.tone||'chime');
   if('Notification'in window&&Notification.permission==='granted')new Notification(ev.title,{body:ev.body||''})}});
 }
 setInterval(due,30000);
