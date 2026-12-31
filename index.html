@@ -81,6 +81,7 @@ Object.assign(L.ar,{ramadan:'إمساكية رمضان',city:'المدينة (م
 Object.assign(L.uk,{ramadan:'Розклад Рамадану',city:'Місто (напр. Cairo)',countryL:'Країна',imsak:'Імсак',fajr:'Фаджр',iftar:'Іфтар',ramDay:'День',showTT:'Показати розклад',clearCity:'Видалити місто',ramErr:'Не вдалося завантажити. Перевірте назву міста та інтернет.',update:'Зберегти зміни',cancel:'Скасувати',married:'У шлюбі'});
 Object.assign(L.en,{edit1:'Edit'});Object.assign(L.ar,{edit1:'تعديل'});Object.assign(L.uk,{edit1:'Змінити'});
 Object.assign(L.en,{before:'Alert minutes before'});Object.assign(L.ar,{before:'التنبيه قبل (دقائق)'});Object.assign(L.uk,{before:'Сповістити за (хв)'});
+Object.assign(L.en,{myLoc:'My location',locErr:'Could not get your location. Allow location access and try again.',method:'Calculation method'});Object.assign(L.ar,{myLoc:'موقعي الحالي',locErr:'ما قدرتش أحدد موقعك. اسمح للمتصفح بالوصول للموقع وجرّب تاني.',method:'طريقة الحساب'});Object.assign(L.uk,{myLoc:'Моя локація',locErr:'Не вдалося визначити місцезнаходження. Дозвольте доступ до геолокації.',method:'Метод розрахунку'});
 Object.assign(L.en,{otherCity:'Other city...'});Object.assign(L.ar,{otherCity:'مدينة أخرى...'});Object.assign(L.uk,{otherCity:'Інше місто...'});
 const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
 const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
@@ -122,8 +123,10 @@ function vCustom(){
  $('#f').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target);put(c.items,{text:f.get('text'),date:f.get('date'),time:f.get('time'),note:f.get('note'),tone:$('#tn').value,done:e.done||false})};
 }
 function ramYear(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{year:'numeric',month:'numeric'}).formatToParts(new Date()).map(x=>[x.type,x.value]));let y=parseInt(p.year);if(parseInt(p.month)>9)y++;return y}
-async function ramLoad(city,cc,hy){
- const r=await fetch(`https://api.aladhan.com/v1/hijriCalendarByCity/${hy}/9?city=${encodeURIComponent(city)}&country=${encodeURIComponent(cc)}`);
+async function ramLoad(city,cc,hy,o={}){
+ const mt=o.method?`&method=${o.method}`:'';
+ const u=o.lat!=null?`https://api.aladhan.com/v1/hijriCalendar/${hy}/9?latitude=${o.lat}&longitude=${o.lon}&timezonestring=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}${mt}`:`https://api.aladhan.com/v1/hijriCalendarByCity/${hy}/9?city=${encodeURIComponent(city)}&country=${encodeURIComponent(cc)}${mt}`;
+ const r=await fetch(u);
  const j=await r.json();if(!r.ok||!j.data||!j.data.length)throw 0;
  const c=s=>String(s).split(' ')[0];
  return j.data.map(d=>{const[a,b,y]=d.date.gregorian.date.split('-');return{g:`${y}-${b}-${a}`,h:parseInt(d.date.hijri.day),imsak:c(d.timings.Imsak),fajr:c(d.timings.Fajr),maghrib:c(d.timings.Maghrib)}})}
@@ -146,7 +149,7 @@ DZ:Algiers,Oran,Constantine
 MA:Casablanca,Rabat,Marrakesh,Fez,Tangier,Agadir
 SD:Khartoum,Omdurman
 UA:Kyiv,Kharkiv,Odesa,Dnipro,Lviv,Zaporizhzhia,Kryvyi Rih,Mykolaiv,Poltava,Vinnytsia,Chernihiv,Cherkasy,Zhytomyr,Sumy,Rivne,Ivano-Frankivsk,Ternopil,Lutsk,Uzhhorod,Chernivtsi,Kherson,Simferopol
-IE:Dublin,Cork,Limerick,Galway,Waterford,Drogheda,Dundalk,Swords,Navan,Kilkenny
+IE:Dublin,Cork,Limerick,Galway,Waterford,Drogheda,Dundalk,Swords,Navan,Kilkenny,Tralee,Killarney,Listowel,Castleisland,Killorglin,Kenmare,Dingle,Cahersiveen,Ballybunion,Newcastle West,Abbeyfeale,Ennis,Shannon,Sligo,Athlone,Carlow,Letterkenny,Wexford,Wicklow,Bray,Naas,Newbridge,Mullingar,Portlaoise,Tullamore,Castlebar,Westport,Ballina,Clonmel,Thurles,Nenagh,Cavan,Monaghan,Longford,Roscommon,Dungarvan,Mallow,Cobh,Fermoy,Youghal,Kinsale,Bandon,Skibbereen,Tallaght,Blanchardstown,Lucan,Maynooth,Balbriggan,Greystones,Arklow,Gorey,Enniscorthy,New Ross,Tuam,Ballinasloe,Loughrea,Athenry
 GB:London,Birmingham,Manchester,Glasgow,Liverpool,Leeds,Sheffield,Edinburgh,Bristol,Cardiff,Belfast,Leicester
 US:New York,Los Angeles,Chicago,Houston,Dearborn,Detroit,Philadelphia,Phoenix,San Francisco,Washington,Boston,Atlanta,Miami
 CA:Toronto,Montreal,Vancouver,Ottawa,Calgary,Edmonton
@@ -168,19 +171,26 @@ function cityUI(cc,cur){const l=CITIES[cc]||[],inL=l.includes(cur);
  return (l.length?`<select id="rcs">${l.map(c=>`<option ${c===cur?'selected':''}>${c}</option>`).join('')}<option value="__o" ${cur&&!inL?'selected':''}>${t('otherCity')}</option></select>`:'')+`<input id="rc" placeholder="${t('city')}" value="${esc(cur&&!inL?cur:'')}" ${l.length&&(!cur||inL)?'hidden':''}>`}
 function setCity(cc,cur){$('#cb').innerHTML=cityUI(cc,cur);const s=$('#rcs');if(s)s.onchange=()=>{$('#rc').hidden=s.value!=='__o'}}
 const cityVal=()=>{const s=$('#rcs');return s&&s.value!=='__o'?s.value:$('#rc').value.trim()};
+function locate(){
+ const m=$('#rm');if(!navigator.geolocation){m.textContent=t('locErr');return}
+ m.textContent=t('loading');
+ navigator.geolocation.getCurrentPosition(async p=>{
+  const lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4),method=$('#rmt').value,hy=ramYear();
+  try{const days=await ramLoad('','',hy,{lat,lon,method});S.ram={city:t('myLoc')+' '+lat.toFixed(2)+', '+lon.toFixed(2),cc:'',hy,days,lat,lon,method};save();vRam()}catch(e){m.textContent=t('ramErr')}
+ },()=>{m.textContent=t('locErr')},{timeout:15000})}
 async function vRam(){
  const cs=await loadCountries();if(cur!=='ramadan')return;
  const hy=ramYear();let r=S.ram;
- if(r&&r.hy<hy){try{r.days=await ramLoad(r.city,r.cc,hy);r.hy=hy;save()}catch(e){}}
+ if(r&&r.hy<hy){try{r.days=await ramLoad(r.city,r.cc,hy,r);r.hy=hy;save()}catch(e){}}
  if(cur!=='ramadan')return;
- const cc0=r?r.cc:(S.set.countries[0]||'EG'),today=iso(new Date());
+ const cc0=r&&r.cc?r.cc:(S.set.countries[0]||'EG'),today=iso(new Date());
  const dl={weekday:'short',day:'numeric',month:'short'};
- const table=r?`<div class="card"><b>${esc(r.city)} · ${esc(rn(r.cc))} · ${num(r.hy)}</b><div class="sc"><table><tr><th>${t('ramDay')}</th><th>${t('date')}</th><th>${t('imsak')}</th><th>${t('fajr')}</th><th>${t('iftar')}</th></tr>${r.days.map(d=>`<tr class="${d.g===today?'today':''}"><td>${num(d.h)}</td><td>${parse(d.g).toLocaleDateString(loc(),dl)}</td><td>${tm(d.imsak)}</td><td>${tm(d.fajr)}</td><td>${tm(d.maghrib)}</td></tr>`).join('')}</table></div></div>`:`<p>${t('empty')}</p>`;
- $('#main').innerHTML=`<h2>${esc(secName('ramadan'))}</h2><form class="card row" id="f"><select id="rk">${[...cs].sort((a,b)=>rn(a[0]).localeCompare(rn(b[0]),loc())).map(([c])=>`<option value="${c}" ${c===cc0?'selected':''}>${esc(rn(c))}</option>`).join('')}</select><span id="cb" class="row"></span><button class="b" id="rb">${t('showTT')}</button>${r?`<button type="button" class="b r" onclick="S.ram=null;save();vRam()">${t('clearCity')}</button>`:''}</form><label class="card row" style="flex-direction:row;color:inherit">${t('before')} <input type="number" id="rbm" min="0" max="60" style="width:80px" value="${S.set.ramBefore??10}" onchange="S.set.ramBefore=+this.value;save()"></label><p id="rm" class="nt"></p>`+table;
- setCity(cc0,r?r.city:'');
+ const table=r?`<div class="card"><b>${esc(r.city)}${r.cc?' · '+esc(rn(r.cc)):''} · ${num(r.hy)}</b><div class="sc"><table><tr><th>${t('ramDay')}</th><th>${t('date')}</th><th>${t('imsak')}</th><th>${t('fajr')}</th><th>${t('iftar')}</th></tr>${r.days.map(d=>`<tr class="${d.g===today?'today':''}"><td>${num(d.h)}</td><td>${parse(d.g).toLocaleDateString(loc(),dl)}</td><td>${tm(d.imsak)}</td><td>${tm(d.fajr)}</td><td>${tm(d.maghrib)}</td></tr>`).join('')}</table></div></div>`:`<p>${t('empty')}</p>`;
+ $('#main').innerHTML=`<h2>${esc(secName('ramadan'))}</h2><form class="card row" id="f"><select id="rk">${[...cs].sort((a,b)=>rn(a[0]).localeCompare(rn(b[0]),loc())).map(([c])=>`<option value="${c}" ${c===cc0?'selected':''}>${esc(rn(c))}</option>`).join('')}</select><span id="cb" class="row"></span><select id="rmt" title="${t('method')}"><option value="">${t('method')}: ${t('auto')}</option>${[['3','MWL'],['5','Egyptian'],['4','Umm al-Qura'],['2','ISNA'],['1','Karachi']].map(([v,n])=>`<option value="${v}" ${r&&r.method===v?'selected':''}>${n}</option>`).join('')}</select><button class="b" id="rb">${t('showTT')}</button><button type="button" class="b g" onclick="locate()">📍 ${t('myLoc')}</button>${r?`<button type="button" class="b r" onclick="S.ram=null;save();vRam()">${t('clearCity')}</button>`:''}</form><label class="card row" style="flex-direction:row;color:inherit">${t('before')} <input type="number" id="rbm" min="0" max="60" style="width:80px" value="${S.set.ramBefore??10}" onchange="S.set.ramBefore=+this.value;save()"></label><p id="rm" class="nt"></p>`+table;
+ setCity(cc0,r&&r.cc?r.city:'');
  $('#rk').onchange=()=>setCity($('#rk').value,'');
  $('#f').onsubmit=async ev=>{ev.preventDefault();const city=cityVal(),cc=$('#rk').value;if(!city){$('#rm').textContent=t('ramErr');return}$('#rb').disabled=true;$('#rm').textContent=t('loading');
-  try{const days=await ramLoad(city,cc,hy);S.ram={city,cc,hy,days};save();vRam()}catch(e){$('#rm').textContent=t('ramErr');$('#rb').disabled=false}};
+  try{const method=$('#rmt').value,days=await ramLoad(city,cc,hy,{method});S.ram={city,cc,hy,days,method};save();vRam()}catch(e){$('#rm').textContent=t('ramErr');$('#rb').disabled=false}};
 }
 function applyStyle(){
  const s=S.set,dark=s.mode==='dark'||(s.mode==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
