@@ -81,6 +81,7 @@ Object.assign(L.ar,{ramadan:'إمساكية رمضان',city:'المدينة (م
 Object.assign(L.uk,{ramadan:'Розклад Рамадану',city:'Місто (напр. Cairo)',countryL:'Країна',imsak:'Імсак',fajr:'Фаджр',iftar:'Іфтар',ramDay:'День',showTT:'Показати розклад',clearCity:'Видалити місто',ramErr:'Не вдалося завантажити. Перевірте назву міста та інтернет.',update:'Зберегти зміни',cancel:'Скасувати',married:'У шлюбі'});
 Object.assign(L.en,{edit1:'Edit'});Object.assign(L.ar,{edit1:'تعديل'});Object.assign(L.uk,{edit1:'Змінити'});
 Object.assign(L.en,{before:'Alert minutes before'});Object.assign(L.ar,{before:'التنبيه قبل (دقائق)'});Object.assign(L.uk,{before:'Сповістити за (хв)'});
+Object.assign(L.en,{otherCity:'Other city...'});Object.assign(L.ar,{otherCity:'مدينة أخرى...'});Object.assign(L.uk,{otherCity:'Інше місто...'});
 const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
 const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
 const COUNTRIES_FALLBACK=[['EG','Egypt'],['UA','Ukraine'],['IE','Ireland'],['SA','Saudi Arabia'],['AE','United Arab Emirates'],['GB','United Kingdom'],['US','United States'],['PL','Poland'],['DE','Germany']];
@@ -126,6 +127,47 @@ async function ramLoad(city,cc,hy){
  const j=await r.json();if(!r.ok||!j.data||!j.data.length)throw 0;
  const c=s=>String(s).split(' ')[0];
  return j.data.map(d=>{const[a,b,y]=d.date.gregorian.date.split('-');return{g:`${y}-${b}-${a}`,h:parseInt(d.date.hijri.day),imsak:c(d.timings.Imsak),fajr:c(d.timings.Fajr),maghrib:c(d.timings.Maghrib)}})}
+const CITIES=Object.fromEntries(`EG:Cairo,Alexandria,Giza,Shubra El Kheima,Port Said,Suez,Luxor,Mansoura,Tanta,Asyut,Ismailia,Faiyum,Zagazig,Aswan,Damietta,Damanhur,Minya,Beni Suef,Hurghada,Qena,Sohag,Banha,Kafr El Sheikh,Marsa Matruh,Sharm El Sheikh,Arish
+SA:Riyadh,Jeddah,Mecca,Medina,Dammam,Khobar,Taif,Tabuk,Abha,Buraydah,Hail,Jizan,Najran,Yanbu
+AE:Dubai,Abu Dhabi,Sharjah,Ajman,Ras Al Khaimah,Fujairah,Al Ain,Umm Al Quwain
+KW:Kuwait City,Hawalli,Salmiya,Al Ahmadi,Jahra
+QA:Doha,Al Rayyan,Al Wakrah,Umm Salal
+BH:Manama,Riffa,Muharraq
+OM:Muscat,Salalah,Sohar,Nizwa,Sur
+JO:Amman,Zarqa,Irbid,Aqaba,Salt
+LB:Beirut,Tripoli,Sidon,Tyre
+SY:Damascus,Aleppo,Homs,Latakia
+IQ:Baghdad,Basra,Mosul,Erbil,Najaf,Karbala
+PS:Jerusalem,Gaza,Ramallah,Hebron,Nablus
+YE:Sanaa,Aden,Taiz
+LY:Tripoli,Benghazi,Misrata
+TN:Tunis,Sfax,Sousse
+DZ:Algiers,Oran,Constantine
+MA:Casablanca,Rabat,Marrakesh,Fez,Tangier,Agadir
+SD:Khartoum,Omdurman
+UA:Kyiv,Kharkiv,Odesa,Dnipro,Lviv,Zaporizhzhia,Kryvyi Rih,Mykolaiv,Poltava,Vinnytsia,Chernihiv,Cherkasy,Zhytomyr,Sumy,Rivne,Ivano-Frankivsk,Ternopil,Lutsk,Uzhhorod,Chernivtsi,Kherson,Simferopol
+IE:Dublin,Cork,Limerick,Galway,Waterford,Drogheda,Dundalk,Swords,Navan,Kilkenny
+GB:London,Birmingham,Manchester,Glasgow,Liverpool,Leeds,Sheffield,Edinburgh,Bristol,Cardiff,Belfast,Leicester
+US:New York,Los Angeles,Chicago,Houston,Dearborn,Detroit,Philadelphia,Phoenix,San Francisco,Washington,Boston,Atlanta,Miami
+CA:Toronto,Montreal,Vancouver,Ottawa,Calgary,Edmonton
+DE:Berlin,Hamburg,Munich,Cologne,Frankfurt,Stuttgart,Dusseldorf
+FR:Paris,Marseille,Lyon,Toulouse,Nice
+IT:Rome,Milan,Naples,Turin
+ES:Madrid,Barcelona,Valencia,Seville
+PL:Warsaw,Krakow,Lodz,Wroclaw,Gdansk,Poznan
+TR:Istanbul,Ankara,Izmir,Bursa
+PK:Karachi,Lahore,Islamabad
+IN:Delhi,Mumbai,Hyderabad,Kolkata
+BD:Dhaka,Chittagong
+ID:Jakarta,Surabaya
+MY:Kuala Lumpur
+AU:Sydney,Melbourne
+NL:Amsterdam,Rotterdam
+SE:Stockholm`.split('\n').map(l=>{const[a,b]=l.split(':');return[a,b.split(',')]}));
+function cityUI(cc,cur){const l=CITIES[cc]||[],inL=l.includes(cur);
+ return (l.length?`<select id="rcs">${l.map(c=>`<option ${c===cur?'selected':''}>${c}</option>`).join('')}<option value="__o" ${cur&&!inL?'selected':''}>${t('otherCity')}</option></select>`:'')+`<input id="rc" placeholder="${t('city')}" value="${esc(cur&&!inL?cur:'')}" ${l.length&&(!cur||inL)?'hidden':''}>`}
+function setCity(cc,cur){$('#cb').innerHTML=cityUI(cc,cur);const s=$('#rcs');if(s)s.onchange=()=>{$('#rc').hidden=s.value!=='__o'}}
+const cityVal=()=>{const s=$('#rcs');return s&&s.value!=='__o'?s.value:$('#rc').value.trim()};
 async function vRam(){
  const cs=await loadCountries();if(cur!=='ramadan')return;
  const hy=ramYear();let r=S.ram;
@@ -134,8 +176,10 @@ async function vRam(){
  const cc0=r?r.cc:(S.set.countries[0]||'EG'),today=iso(new Date());
  const dl={weekday:'short',day:'numeric',month:'short'};
  const table=r?`<div class="card"><b>${esc(r.city)} · ${esc(rn(r.cc))} · ${num(r.hy)}</b><div class="sc"><table><tr><th>${t('ramDay')}</th><th>${t('date')}</th><th>${t('imsak')}</th><th>${t('fajr')}</th><th>${t('iftar')}</th></tr>${r.days.map(d=>`<tr class="${d.g===today?'today':''}"><td>${num(d.h)}</td><td>${parse(d.g).toLocaleDateString(loc(),dl)}</td><td>${tm(d.imsak)}</td><td>${tm(d.fajr)}</td><td>${tm(d.maghrib)}</td></tr>`).join('')}</table></div></div>`:`<p>${t('empty')}</p>`;
- $('#main').innerHTML=`<h2>${esc(secName('ramadan'))}</h2><form class="card row" id="f"><input id="rc" value="${esc(r?r.city:'')}" placeholder="${t('city')}" required><select id="rk">${[...cs].sort((a,b)=>rn(a[0]).localeCompare(rn(b[0]),loc())).map(([c])=>`<option value="${c}" ${c===cc0?'selected':''}>${esc(rn(c))}</option>`).join('')}</select><button class="b" id="rb">${t('showTT')}</button>${r?`<button type="button" class="b r" onclick="S.ram=null;save();vRam()">${t('clearCity')}</button>`:''}</form><label class="card row" style="flex-direction:row;color:inherit">${t('before')} <input type="number" id="rbm" min="0" max="60" style="width:80px" value="${S.set.ramBefore??10}" onchange="S.set.ramBefore=+this.value;save()"></label><p id="rm" class="nt"></p>`+table;
- $('#f').onsubmit=async ev=>{ev.preventDefault();const city=$('#rc').value.trim(),cc=$('#rk').value;$('#rb').disabled=true;$('#rm').textContent=t('loading');
+ $('#main').innerHTML=`<h2>${esc(secName('ramadan'))}</h2><form class="card row" id="f"><select id="rk">${[...cs].sort((a,b)=>rn(a[0]).localeCompare(rn(b[0]),loc())).map(([c])=>`<option value="${c}" ${c===cc0?'selected':''}>${esc(rn(c))}</option>`).join('')}</select><span id="cb" class="row"></span><button class="b" id="rb">${t('showTT')}</button>${r?`<button type="button" class="b r" onclick="S.ram=null;save();vRam()">${t('clearCity')}</button>`:''}</form><label class="card row" style="flex-direction:row;color:inherit">${t('before')} <input type="number" id="rbm" min="0" max="60" style="width:80px" value="${S.set.ramBefore??10}" onchange="S.set.ramBefore=+this.value;save()"></label><p id="rm" class="nt"></p>`+table;
+ setCity(cc0,r?r.city:'');
+ $('#rk').onchange=()=>setCity($('#rk').value,'');
+ $('#f').onsubmit=async ev=>{ev.preventDefault();const city=cityVal(),cc=$('#rk').value;if(!city){$('#rm').textContent=t('ramErr');return}$('#rb').disabled=true;$('#rm').textContent=t('loading');
   try{const days=await ramLoad(city,cc,hy);S.ram={city,cc,hy,days};save();vRam()}catch(e){$('#rm').textContent=t('ramErr');$('#rb').disabled=false}};
 }
 function applyStyle(){
@@ -241,11 +285,13 @@ async function holidaysOf(cc){
   if(d)try{out.push(...JSON.parse(d).map(h=>({cc,date:parse(h.date),name:S.set.lang==='en'?h.name:h.localName||h.name})))}catch(e){}}
  return out}
 async function vCountry(){
- $('#main').innerHTML=`<h2>${t('country')}</h2><p>${t('loading')}</p>`;
- let all=[];for(const cc of S.set.countries)all.push(...await holidaysOf(cc));
+ const cl=S.set.countries,sel=cl.includes(S.set.cShow)?S.set.cShow:cl[0];
+ const tabs=cl.length>1?`<div class="row" style="margin-bottom:10px">${cl.map(c=>`<button class="b ${c===sel?'':'g'}" onclick="S.set.cShow='${c}';save();vCountry()">${esc(rn(c))}</button>`).join('')}</div>`:'';
+ $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}<p>${t('loading')}</p>`;
+ let all=sel?await holidaysOf(sel):[];
  const n=new Date();n.setHours(0,0,0,0);all=all.filter(h=>h.date>=n).sort((a,b)=>a.date-b.date).slice(0,40);
  if(cur!=='country')return;
- $('#main').innerHTML=`<h2>${t('country')}</h2>`+(all.map(h=>`<div class="card item"><div><b>${esc(h.name)}</b><small>${esc(rn(h.cc))} · ${fmt(h.date)}</small></div><span class="badge">${left(daysTo(h.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
+ $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}`+(all.map(h=>`<div class="card item"><div><b>${esc(h.name)}</b><small>${esc(rn(h.cc))} · ${fmt(h.date)}</small></div><span class="badge">${left(daysTo(h.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
 }
 async function loadCountries(){
  let c=localStorage.getItem('countries');
