@@ -82,6 +82,9 @@ Object.assign(L.uk,{ramadan:'Розклад Рамадану',city:'Місто (
 Object.assign(L.en,{edit1:'Edit'});Object.assign(L.ar,{edit1:'تعديل'});Object.assign(L.uk,{edit1:'Змінити'});
 Object.assign(L.en,{before:'Alert minutes before'});Object.assign(L.ar,{before:'التنبيه قبل (دقائق)'});Object.assign(L.uk,{before:'Сповістити за (хв)'});
 Object.assign(L.en,{myLoc:'My location',locErr:'Could not get your location. Allow location access and try again.',method:'Calculation method'});Object.assign(L.ar,{myLoc:'موقعي الحالي',locErr:'ما قدرتش أحدد موقعك. اسمح للمتصفح بالوصول للموقع وجرّب تاني.',method:'طريقة الحساب'});Object.assign(L.uk,{myLoc:'Моя локація',locErr:'Не вдалося визначити місцезнаходження. Дозвольте доступ до геолокації.',method:'Метод розрахунку'});
+Object.assign(L.en,{leavePlan:'Leave planner',wkend:'Weekend',wkfs:'Friday and Saturday',wkss:'Saturday and Sunday',wkf:'Friday only',maxLeave:'Max leave days to use',best:'Best times to take leave',takeDays:'Take',totalOff:'days off in a row',leaveDates:'Leave days',saveLeave:'Save and alert me',savedLeaves:'Saved plans',daysBefore:'Alert days before',holAlert:'Also alert before national holidays',leaveSoon:'Time off starts in {n} days',noSugg:'No good option found. Try more leave days.',per:'days off per leave day'});
+Object.assign(L.ar,{leavePlan:'مخطط الإجازة',wkend:'العطلة الأسبوعية',wkfs:'الجمعة والسبت',wkss:'السبت والأحد',wkf:'الجمعة بس',maxLeave:'أقصى عدد أيام إجازة هاخدها',best:'أفضل أوقات الإجازة',takeDays:'خد',totalOff:'يوم راحة متواصل',leaveDates:'أيام الإجازة اللي هتاخدها',saveLeave:'احفظ ونبّهني',savedLeaves:'الخطط المحفوظة',daysBefore:'نبّهني قبلها بـ (أيام)',holAlert:'نبّهني قبل أعياد البلد كمان',leaveSoon:'الإجازة تبدأ بعد {n} يوم',noSugg:'مفيش اختيار كويس. جرّب تزوّد أيام الإجازة.',per:'يوم راحة لكل يوم إجازة'});
+Object.assign(L.uk,{leavePlan:'Планувальник відпустки',wkend:'Вихідні',wkfs:'Пʼятниця і субота',wkss:'Субота і неділя',wkf:'Лише пʼятниця',maxLeave:'Макс. днів відпустки',best:'Найкращий час для відпустки',takeDays:'Візьміть',totalOff:'днів відпочинку підряд',leaveDates:'Дні відпустки',saveLeave:'Зберегти і нагадати',savedLeaves:'Збережені плани',daysBefore:'Нагадати за (днів)',holAlert:'Нагадувати і про державні свята',leaveSoon:'Відпочинок починається через {n} дн.',noSugg:'Немає доброго варіанту. Збільште дні відпустки.',per:'днів відпочинку за 1 день відпустки'});
 Object.assign(L.en,{otherCity:'Other city...'});Object.assign(L.ar,{otherCity:'مدينة أخرى...'});Object.assign(L.uk,{otherCity:'Інше місто...'});
 const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
 const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
@@ -99,7 +102,7 @@ let cur='birthdays',editing=false,audio;
 
 const BASE=['birthdays','religious','country','other','shopping','ramadan'];
 const ICON={birthdays:'🎂',religious:'🌙',country:'🏳️',other:'📅',shopping:'🛒',ramadan:'🕌'};
-function fix(){S.set=S.set||{};S.set.time=S.set.time||'09:00';S.set.sec=S.set.sec||{};S.custom=S.custom||[];S.order=S.order||[];S.fired=S.fired||{}}
+function fix(){S.set=S.set||{};S.set.time=S.set.time||'09:00';S.set.sec=S.set.sec||{};S.custom=S.custom||[];S.order=S.order||[];S.fired=S.fired||{};S.leaves=S.leaves||[]}
 const allKeys=()=>{const all=[...BASE,...S.custom.map(c=>'c_'+c.id)];const o=S.order.filter(k=>all.includes(k));return [...o,...all.filter(k=>!o.includes(k))]};
 const sc=k=>S.set.sec[k]||{};
 const shown=k=>sc(k).show!==false,alertOn=k=>sc(k).alert!==false;
@@ -110,7 +113,7 @@ function setSec(k,f,v){S.set.sec[k]=S.set.sec[k]||{};S.set.sec[k][f]=v;save();re
 function mvSec(i,d){const a=allKeys(),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];S.order=a;save();vSet();renderNav()}
 function addSec(){const n=$('#nn').value.trim();if(!n)return;S.custom.push({id:uid(),name:n,icon:$('#ni').value.trim()||'📌',items:[]});save();vSet();renderNav()}
 function delSec(k){if(!confirm(t('del')+'?'))return;S.custom=S.custom.filter(c=>'c_'+c.id!==k);S.order=S.order.filter(x=>x!==k);save();vSet();renderNav()}
-function secPanel(){return `<details><summary>📋 ${t('sections')}</summary><div style="width:100%">`+allKeys().map((k,i)=>{const c=cust(k),ca=!['country','shopping'].includes(k);
+function secPanel(){return `<details><summary>📋 ${t('sections')}</summary><div style="width:100%">`+allKeys().map((k,i)=>{const c=cust(k),ca=!['shopping'].includes(k);
  return `<div class="card item" style="width:100%"><div class="row">${c?`<input value="${esc(c.icon)}" size="2" onchange="cust('${k}').icon=this.value||'📌';save();renderNav()"><input value="${esc(c.name)}" onchange="cust('${k}').name=this.value||'?';save();renderNav()">`:`<b>${secIcon(k)} ${t(k)}</b>`}</div><div class="row"><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${shown(k)?'checked':''} onchange="setSec('${k}','show',this.checked)"> ${t('show')}</label>${ca?`<label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${alertOn(k)?'checked':''} onchange="setSec('${k}','alert',this.checked)"> ${t('alerts')}</label>`:''}<button class="b g" onclick="mvSec(${i},-1)">↑</button><button class="b g" onclick="mvSec(${i},1)">↓</button>${c?`<button class="b r" onclick="delSec('${k}')">✕</button>`:''}</div></div>`}).join('')+`<div class="row"><input id="ni" size="2" placeholder="📌"><input id="nn" placeholder="${t('secName')}"><button class="b" onclick="addSec()">${t('newSec')}</button></div></div></details>`}
 function vAddSec(){
  $('#main').innerHTML=`<h2>＋ ${t('newSec')}</h2><form class="card row" id="f"><input id="ni" size="2" placeholder="📌"><input id="nn" placeholder="${t('secName')}" required><button class="b">${t('add')}</button></form>`;
@@ -292,16 +295,39 @@ async function holidaysOf(cc){
  const y=new Date().getFullYear(),out=[];
  for(const Y of [y,y+1]){const key=`hol_${cc}_${Y}`;let d=localStorage.getItem(key);
   if(!d){try{const r=await fetch(`https://date.nager.at/api/v3/PublicHolidays/${Y}/${cc}`);if(r.ok){d=await r.text();localStorage.setItem(key,d)}}catch(e){}}
-  if(d)try{out.push(...JSON.parse(d).map(h=>({cc,date:parse(h.date),name:S.set.lang==='en'?h.name:h.localName||h.name})))}catch(e){}}
+  if(d)try{out.push(...JSON.parse(d).map(h=>({cc,global:h.global!==false,date:parse(h.date),name:S.set.lang==='en'?h.name:h.localName||h.name})))}catch(e){}}
  return out}
+function holCached(cc){const y=new Date().getFullYear(),o=[];for(const Y of [y,y+1]){try{const d=JSON.parse(localStorage.getItem(`hol_${cc}_${Y}`)||'[]');o.push(...d.filter(x=>x.global!==false).map(x=>({cc,date:parse(x.date),name:S.set.lang==='en'?x.name:x.localName||x.name})))}catch(e){}}return o}
+const defWk=cc=>['EG','SA','KW','QA','BH','OM','JO','IQ','SY','YE','LY','SD','DZ'].includes(cc)?'fs':'ss';
+function plan(hols,wk,bud){
+ const n=new Date();n.setHours(0,0,0,0);const N=400,D=[],wd=wk==='fs'?[5,6]:wk==='f'?[5]:[6,0];
+ for(let i=0;i<N;i++){const d=new Date(n);d.setDate(n.getDate()+i);const k=iso(d),hl=hols.has(k);D.push({k,hl,off:hl||wd.includes(d.getDay())})}
+ const out=[];
+ for(let s=0;s<N;s++){if(!D[s].off||(s>0&&D[s-1].off))continue;let lv=[],hc=0;
+  for(let e=s;e<N&&e-s<24;e++){const x=D[e];if(!x.off){lv.push(x.k);if(lv.length>bud)break}else if(x.hl)hc++;
+   if(x.off&&(e+1>=N||!D[e+1].off)&&lv.length>=1&&hc>=1)out.push({s:D[s].k,e:x.k,leave:[...lv],total:e-s+1,ratio:(e-s+1)/lv.length})}}
+ out.sort((a,b)=>b.ratio-a.ratio||b.total-a.total||(a.s<b.s?-1:1));
+ const pick=[];for(const c of out){if(pick.every(p=>c.e<p.s||c.s>p.e))pick.push(c);if(pick.length>=5)break}
+ return pick.sort((a,b)=>a.s<b.s?-1:1)}
+let SUG=[],lpOpen=true;
+function saveLeave(i){const x=SUG[i];if(!S.leaves.some(l=>l.s===x.s&&l.e===x.e))S.leaves.push({id:uid(),s:x.s,e:x.e,leave:x.leave,total:x.total});save();vCountry()}
+function delLeave(id){S.leaves=S.leaves.filter(l=>l.id!==id);save();vCountry()}
 async function vCountry(){
  const cl=S.set.countries,sel=cl.includes(S.set.cShow)?S.set.cShow:cl[0];
  const tabs=cl.length>1?`<div class="row" style="margin-bottom:10px">${cl.map(c=>`<button class="b ${c===sel?'':'g'}" onclick="S.set.cShow='${c}';save();vCountry()">${esc(rn(c))}</button>`).join('')}</div>`:'';
  $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}<p>${t('loading')}</p>`;
- let all=sel?await holidaysOf(sel):[];
- const n=new Date();n.setHours(0,0,0,0);all=all.filter(h=>h.date>=n).sort((a,b)=>a.date-b.date).slice(0,40);
+ const all=sel?await holidaysOf(sel):[];
  if(cur!=='country')return;
- $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}`+(all.map(h=>`<div class="card item"><div><b>${esc(h.name)}</b><small>${esc(rn(h.cc))} · ${fmt(h.date)}</small></div><span class="badge">${left(daysTo(h.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
+ const n=new Date();n.setHours(0,0,0,0);
+ const up=all.filter(x=>x.date>=n).sort((a,b)=>a.date-b.date).slice(0,40);
+ const wk=(S.set.wk||{})[sel]||defWk(sel),bud=S.set.lb??5,bef=S.set.lvBefore??3;
+ const sd=s=>parse(s).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short'});
+ SUG=sel?plan(new Set(all.filter(x=>x.global).map(x=>iso(x.date))),wk,bud):[];
+ const sugH=SUG.map((x,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${sd(x.s)} → ${sd(x.e)}</b><button class="b" onclick="saveLeave(${i})" ${S.leaves.some(l=>l.s===x.s&&l.e===x.e)?'disabled':''}>⭐ ${t('saveLeave')}</button></div><div class="row" style="margin-top:8px"><span class="chip">${t('takeDays')} ${num(x.leave.length)}</span><span class="chip">${num(x.total)} ${t('totalOff')}</span><span class="chip">${num(+x.ratio.toFixed(1))} ${t('per')}</span></div><div class="nt" style="margin-top:6px">${t('leaveDates')}: ${x.leave.map(sd).join('، ')}</div></div>`).join('')||`<p>${t('noSugg')}</p>`;
+ const saved=S.leaves.slice().sort((a,b)=>a.s<b.s?-1:1).map(l=>`<div class="card item"><div><b>🏖️ ${sd(l.s)} → ${sd(l.e)}</b><small>${t('takeDays')} ${num(l.leave.length)} · ${num(l.total)} ${t('totalOff')}</small></div><div class="row"><span class="badge">${left(daysTo(parse(l.s)))}</span><button class="b g" onclick="delLeave('${l.id}')">${t('del')}</button></div></div>`).join('');
+ const wkOpt=[['fs',t('wkfs')],['ss',t('wkss')],['f',t('wkf')]].map(([v,l])=>`<option value="${v}" ${wk===v?'selected':''}>${l}</option>`).join('');
+ const planner=sel?`<details ${lpOpen?'open':''} ontoggle="lpOpen=this.open"><summary>🏖️ ${t('leavePlan')}</summary><div style="width:100%"><div class="row"><label>${t('wkend')}<select onchange="S.set.wk=S.set.wk||{};S.set.wk['${sel}']=this.value;save();vCountry()">${wkOpt}</select></label><label>${t('maxLeave')}<input type="number" min="1" max="15" style="width:90px" value="${bud}" onchange="S.set.lb=Math.max(1,Math.min(15,+this.value||5));save();vCountry()"></label><label>${t('daysBefore')}<input type="number" min="0" max="60" style="width:90px" value="${bef}" onchange="S.set.lvBefore=Math.max(0,+this.value||0);save()"></label></div><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${S.set.holAlert?'checked':''} onchange="S.set.holAlert=this.checked;save()"> ${t('holAlert')}</label><b>${t('best')}</b>${sugH}${saved?`<b>${t('savedLeaves')}</b>${saved}`:''}</div></details>`:'';
+ $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}${planner}`+(up.map(x=>`<div class="card item"><div><b>${esc(x.name)}</b><small>${esc(rn(x.cc))} · ${fmt(x.date)}</small></div><span class="badge">${left(daysTo(x.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
 }
 async function loadCountries(){
  let c=localStorage.getItem('countries');
@@ -362,6 +388,7 @@ function importData(f){
    const key=(k,x)=>k==='bd'?x.name+x.date+x.type:k==='other'?x.date+x.time+x.type+x.note:x.name.toLowerCase();
    ['bd','other','shop'].forEach(k=>{const have=new Set(S[k].map(x=>key(k,x)));(inc[k]||[]).forEach(x=>{if(!have.has(key(k,x))){S[k].push(x);have.add(key(k,x))}})});
    if(!S.ram&&inc.ram)S.ram=inc.ram;
+   (inc.leaves||[]).forEach(l=>{if(!S.leaves.some(x=>x.s===l.s&&x.e===l.e))S.leaves.push(l)});
    (inc.custom||[]).forEach(c=>{const m=S.custom.find(x=>x.id===c.id);if(!m)S.custom.push(c);else{const have=new Set(m.items.map(i=>i.text+i.date));c.items.forEach(i=>{if(!have.has(i.text+i.date))m.items.push(i)})}});
    inc.set&&inc.set.countries&&inc.set.countries.forEach(c=>{if(!S.set.countries.includes(c))S.set.countries.push(c)});
   }else{const keep=S.set.merge;S=inc;fix();S.set.merge=keep}
@@ -376,6 +403,9 @@ function due(){
  if(alertOn('other'))S.other.forEach(x=>{const d=parse(x.date),[h,m]=(x.time||'09:00').split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:'📅 '+x.note,body:fmt(d)+' '+tm(x.time||'09:00'),tone:x.tone})});
  if(alertOn('religious'))relEvents().slice(0,3).forEach(e=>list.push({key:'r'+e.k+iso(e.date),time:at(e.date,hh,mm),title:t('h')[e.k],body:'',tone:set.tone}));
  S.custom.forEach(c=>{if(alertOn('c_'+c.id))c.items.forEach(x=>{if(!x.date||x.done)return;const d=parse(x.date),[h,m]=(x.time||set.time).split(':').map(Number);list.push({key:x.id,time:at(d,h,m),title:c.icon+' '+x.text,body:x.note,tone:x.tone})})});
+ if(alertOn('country')){const bd=S.set.lvBefore??3;
+  S.leaves.forEach(l=>{const d=parse(l.s);d.setDate(d.getDate()-bd);list.push({key:'lv'+l.id+bd,time:at(d,hh,mm),title:'🏖️ '+t('leaveSoon').replace('{n}',num(bd)),body:fmt(parse(l.s))+' → '+fmt(parse(l.e)),tone:set.tone})});
+  if(S.set.holAlert)S.set.countries.forEach(cc=>holCached(cc).forEach(x=>{const d=new Date(x.date);d.setDate(d.getDate()-bd);list.push({key:'hd'+cc+iso(x.date)+bd,time:at(d,hh,mm),title:'🏳️ '+x.name,body:fmt(x.date),tone:set.tone})}))}
  if(alertOn('ramadan')&&S.ram){const bf=S.set.ramBefore??10;S.ram.days.forEach(d=>{[['imsak','🌙 '+t('imsak')],['maghrib','🌇 '+t('iftar')]].forEach(([f,ti])=>{const[a1,a2]=d[f].split(':').map(Number),dt=parse(d.g);list.push({key:'ram'+d.g+f,time:new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),a1,a2-bf),title:ti,body:tm(d[f]),tone:set.tone,win:30*6e4})})})}
  list.forEach(ev=>{const diff=now-ev.time;if(diff>=0&&diff<(ev.win||12*36e5)&&!S.fired[ev.key]){S.fired[ev.key]=1;save();play(ev.tone||set.tone||'chime');
   if('Notification'in window&&Notification.permission==='granted')new Notification(ev.title,{body:ev.body||''})}});
