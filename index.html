@@ -85,6 +85,9 @@ Object.assign(L.en,{myLoc:'My location',locErr:'Could not get your location. All
 Object.assign(L.en,{leavePlan:'Leave planner',wkend:'Weekend',wkfs:'Friday and Saturday',wkss:'Saturday and Sunday',wkf:'Friday only',maxLeave:'Max leave days to use',best:'Best times to take leave',takeDays:'Take',totalOff:'days off in a row',leaveDates:'Leave days',saveLeave:'Save and alert me',savedLeaves:'Saved plans',daysBefore:'Alert days before',holAlert:'Also alert before national holidays',leaveSoon:'Time off starts in {n} days',noSugg:'No good option found. Try more leave days.',per:'days off per leave day'});
 Object.assign(L.ar,{leavePlan:'مخطط الإجازة',wkend:'العطلة الأسبوعية',wkfs:'الجمعة والسبت',wkss:'السبت والأحد',wkf:'الجمعة بس',maxLeave:'أقصى عدد أيام إجازة هاخدها',best:'أفضل أوقات الإجازة',takeDays:'خد',totalOff:'يوم راحة متواصل',leaveDates:'أيام الإجازة اللي هتاخدها',saveLeave:'احفظ ونبّهني',savedLeaves:'الخطط المحفوظة',daysBefore:'نبّهني قبلها بـ (أيام)',holAlert:'نبّهني قبل أعياد البلد كمان',leaveSoon:'الإجازة تبدأ بعد {n} يوم',noSugg:'مفيش اختيار كويس. جرّب تزوّد أيام الإجازة.',per:'يوم راحة لكل يوم إجازة'});
 Object.assign(L.uk,{leavePlan:'Планувальник відпустки',wkend:'Вихідні',wkfs:'Пʼятниця і субота',wkss:'Субота і неділя',wkf:'Лише пʼятниця',maxLeave:'Макс. днів відпустки',best:'Найкращий час для відпустки',takeDays:'Візьміть',totalOff:'днів відпочинку підряд',leaveDates:'Дні відпустки',saveLeave:'Зберегти і нагадати',savedLeaves:'Збережені плани',daysBefore:'Нагадати за (днів)',holAlert:'Нагадувати і про державні свята',leaveSoon:'Відпочинок починається через {n} дн.',noSugg:'Немає доброго варіанту. Збільште дні відпустки.',per:'днів відпочинку за 1 день відпустки'});
+Object.assign(L.en,{maxLeave:'Leave days I will take',lmode:'Leave type',lmC:'Continuous',lmS:'Split',used:'Leave used',saveAll:'Save all'});
+Object.assign(L.ar,{maxLeave:'عدد أيام الإجازة اللي هاخدها',lmode:'نوع الإجازة',lmC:'متواصلة',lmS:'متقطعة',used:'الإجازة المستخدمة',saveAll:'احفظ الكل'});
+Object.assign(L.uk,{maxLeave:'Скільки днів відпустки візьму',lmode:'Тип відпустки',lmC:'Суцільна',lmS:'Частинами',used:'Використано',saveAll:'Зберегти все'});
 Object.assign(L.en,{otherCity:'Other city...'});Object.assign(L.ar,{otherCity:'مدينة أخرى...'});Object.assign(L.uk,{otherCity:'Інше місто...'});
 const FONTS={system:'system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',tahoma:'Tahoma,Verdana,sans-serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS",Arial,sans-serif'};
 const TONES={chime:[[880,.15],[1175,.15],[1568,.3]],bell:[[1320,.4],[990,.5]],soft:[[523,.25],[659,.25],[784,.4]],alert:[[800,.12],[0,.06],[800,.12],[0,.06],[800,.2]],melody:[[659,.15],[784,.15],[988,.15],[784,.15],[1319,.35]],low:[[330,.3],[262,.5]]};
@@ -299,18 +302,37 @@ async function holidaysOf(cc){
  return out}
 function holCached(cc){const y=new Date().getFullYear(),o=[];for(const Y of [y,y+1]){try{const d=JSON.parse(localStorage.getItem(`hol_${cc}_${Y}`)||'[]');o.push(...d.filter(x=>x.global!==false).map(x=>({cc,date:parse(x.date),name:S.set.lang==='en'?x.name:x.localName||x.name})))}catch(e){}}return o}
 const defWk=cc=>['EG','SA','KW','QA','BH','OM','JO','IQ','SY','YE','LY','SD','DZ'].includes(cc)?'fs':'ss';
-function plan(hols,wk,bud){
- const n=new Date();n.setHours(0,0,0,0);const N=400,D=[],wd=wk==='fs'?[5,6]:wk==='f'?[5]:[6,0];
- for(let i=0;i<N;i++){const d=new Date(n);d.setDate(n.getDate()+i);const k=iso(d),hl=hols.has(k);D.push({k,hl,off:hl||wd.includes(d.getDay())})}
- const out=[];
- for(let s=0;s<N;s++){if(!D[s].off||(s>0&&D[s-1].off))continue;let lv=[],hc=0;
-  for(let e=s;e<N&&e-s<24;e++){const x=D[e];if(!x.off){lv.push(x.k);if(lv.length>bud)break}else if(x.hl)hc++;
-   if(x.off&&(e+1>=N||!D[e+1].off)&&lv.length>=1&&hc>=1)out.push({s:D[s].k,e:x.k,leave:[...lv],total:e-s+1,ratio:(e-s+1)/lv.length})}}
- out.sort((a,b)=>b.ratio-a.ratio||b.total-a.total||(a.s<b.s?-1:1));
+function mkDays(hols,wk){
+ const n=new Date();n.setHours(0,0,0,0);const wd=wk==='fs'?[5,6]:wk==='f'?[5]:[6,0],D=[];
+ for(let i=0;i<400;i++){const d=new Date(n);d.setDate(n.getDate()+i);const k=iso(d),hl=hols.has(k);D.push({k,hl,off:hl||wd.includes(d.getDay())})}
+ return D}
+function planC(D,N){
+ const n=D.length,out=[];
+ for(let s=0;s<n;s++){if(D[s].off)continue;
+  let lv=[],e=s;for(;e<n;e++){if(!D[e].off){lv.push(D[e].k);if(lv.length===N)break}}
+  if(lv.length<N)break;
+  let a=s;while(a>0&&D[a-1].off)a--;let b=e;while(b+1<n&&D[b+1].off)b++;
+  let hc=0;for(let i=a;i<=b;i++)if(D[i].hl)hc++;
+  if(hc<1)continue;
+  out.push({s:D[a].k,e:D[b].k,leave:lv,total:b-a+1})}
+ out.sort((x,y)=>y.total-x.total||(x.s<y.s?-1:1));
  const pick=[];for(const c of out){if(pick.every(p=>c.e<p.s||c.s>p.e))pick.push(c);if(pick.length>=5)break}
- return pick.sort((a,b)=>a.s<b.s?-1:1)}
+ return pick.sort((x,y)=>x.s<y.s?-1:1)}
+function planS(D,N){
+ const n=D.length,C=[];
+ for(let s=0;s<n;s++){if(!D[s].off||(s>0&&D[s-1].off))continue;let lv=[],hc=0;
+  for(let e=s;e<n&&e-s<45;e++){const x=D[e];if(!x.off){lv.push(x.k);if(lv.length>N)break}else if(x.hl)hc++;
+   if(x.off&&(e+1>=n||!D[e+1].off)&&lv.length>=1&&hc>=1)C.push({si:s,ei:e,s:D[s].k,e:x.k,leave:[...lv],total:e-s+1})}}
+ C.sort((x,y)=>x.ei-y.ei);
+ const m=C.length,p=C.map((c,i)=>{let j=-1;for(let k=i-1;k>=0;k--)if(C[k].ei<c.si){j=k;break}return j});
+ const dp=Array.from({length:m+1},()=>new Array(N+1).fill(0)),take=Array.from({length:m+1},()=>new Array(N+1).fill(false));
+ for(let i=1;i<=m;i++){const c=C[i-1],pj=p[i-1]+1;
+  for(let bq=0;bq<=N;bq++){dp[i][bq]=dp[i-1][bq];
+   if(c.leave.length<=bq){const v=dp[pj][bq-c.leave.length]+c.total;if(v>dp[i][bq]){dp[i][bq]=v;take[i][bq]=true}}}}
+ const res=[];let i=m,bq=N;while(i>0){if(take[i][bq]){res.push(C[i-1]);bq-=C[i-1].leave.length;i=p[i-1]+1}else i--}
+ return res.sort((x,y)=>x.s<y.s?-1:1)}
 let SUG=[],lpOpen=true;
-function saveLeave(i){const x=SUG[i];if(!S.leaves.some(l=>l.s===x.s&&l.e===x.e))S.leaves.push({id:uid(),s:x.s,e:x.e,leave:x.leave,total:x.total});save();vCountry()}
+function saveLeave(i,q){const x=SUG[i];if(!S.leaves.some(l=>l.s===x.s&&l.e===x.e))S.leaves.push({id:uid(),s:x.s,e:x.e,leave:x.leave,total:x.total});if(!q){save();vCountry()}}
 function delLeave(id){S.leaves=S.leaves.filter(l=>l.id!==id);save();vCountry()}
 async function vCountry(){
  const cl=S.set.countries,sel=cl.includes(S.set.cShow)?S.set.cShow:cl[0];
@@ -322,11 +344,14 @@ async function vCountry(){
  const up=all.filter(x=>x.date>=n).sort((a,b)=>a.date-b.date).slice(0,40);
  const wk=(S.set.wk||{})[sel]||defWk(sel),bud=S.set.lb??5,bef=S.set.lvBefore??3;
  const sd=s=>parse(s).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short'});
- SUG=sel?plan(new Set(all.filter(x=>x.global).map(x=>iso(x.date))),wk,bud):[];
- const sugH=SUG.map((x,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${sd(x.s)} → ${sd(x.e)}</b><button class="b" onclick="saveLeave(${i})" ${S.leaves.some(l=>l.s===x.s&&l.e===x.e)?'disabled':''}>⭐ ${t('saveLeave')}</button></div><div class="row" style="margin-top:8px"><span class="chip">${t('takeDays')} ${num(x.leave.length)}</span><span class="chip">${num(x.total)} ${t('totalOff')}</span><span class="chip">${num(+x.ratio.toFixed(1))} ${t('per')}</span></div><div class="nt" style="margin-top:6px">${t('leaveDates')}: ${x.leave.map(sd).join('، ')}</div></div>`).join('')||`<p>${t('noSugg')}</p>`;
+ const mode=S.set.lm||'c',D=mkDays(new Set(all.filter(x=>x.global).map(x=>iso(x.date))),wk);
+ SUG=sel?(mode==='s'?planS(D,bud):planC(D,bud)):[];
+ const usedL=SUG.reduce((a,x)=>a+x.leave.length,0),totOff=SUG.reduce((a,x)=>a+x.total,0);
+ const sum=mode==='s'&&SUG.length?`<div class="row"><span class="chip">${t('used')}: ${num(usedL)} / ${num(bud)}</span><span class="chip">${num(totOff)} ${t('totalOff')}</span><button class="b" onclick="SUG.forEach((_,i)=>saveLeave(i,1));save();vCountry()">⭐ ${t('saveAll')}</button></div>`:'';
+ const sugH=SUG.map((x,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${sd(x.s)} → ${sd(x.e)}</b><button class="b" onclick="saveLeave(${i})" ${S.leaves.some(l=>l.s===x.s&&l.e===x.e)?'disabled':''}>⭐ ${t('saveLeave')}</button></div><div class="row" style="margin-top:8px"><span class="chip">${t('takeDays')} ${num(x.leave.length)}</span><span class="chip">${num(x.total)} ${t('totalOff')}</span><span class="chip">${num(+(x.total/x.leave.length).toFixed(1))} ${t('per')}</span></div><div class="nt" style="margin-top:6px">${t('leaveDates')}: ${x.leave.map(sd).join('، ')}</div></div>`).join('')||`<p>${t('noSugg')}</p>`;
  const saved=S.leaves.slice().sort((a,b)=>a.s<b.s?-1:1).map(l=>`<div class="card item"><div><b>🏖️ ${sd(l.s)} → ${sd(l.e)}</b><small>${t('takeDays')} ${num(l.leave.length)} · ${num(l.total)} ${t('totalOff')}</small></div><div class="row"><span class="badge">${left(daysTo(parse(l.s)))}</span><button class="b g" onclick="delLeave('${l.id}')">${t('del')}</button></div></div>`).join('');
  const wkOpt=[['fs',t('wkfs')],['ss',t('wkss')],['f',t('wkf')]].map(([v,l])=>`<option value="${v}" ${wk===v?'selected':''}>${l}</option>`).join('');
- const planner=sel?`<details ${lpOpen?'open':''} ontoggle="lpOpen=this.open"><summary>🏖️ ${t('leavePlan')}</summary><div style="width:100%"><div class="row"><label>${t('wkend')}<select onchange="S.set.wk=S.set.wk||{};S.set.wk['${sel}']=this.value;save();vCountry()">${wkOpt}</select></label><label>${t('maxLeave')}<input type="number" min="1" max="15" style="width:90px" value="${bud}" onchange="S.set.lb=Math.max(1,Math.min(15,+this.value||5));save();vCountry()"></label><label>${t('daysBefore')}<input type="number" min="0" max="60" style="width:90px" value="${bef}" onchange="S.set.lvBefore=Math.max(0,+this.value||0);save()"></label></div><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${S.set.holAlert?'checked':''} onchange="S.set.holAlert=this.checked;save()"> ${t('holAlert')}</label><b>${t('best')}</b>${sugH}${saved?`<b>${t('savedLeaves')}</b>${saved}`:''}</div></details>`:'';
+ const planner=sel?`<details ${lpOpen?'open':''} ontoggle="lpOpen=this.open"><summary>🏖️ ${t('leavePlan')}</summary><div style="width:100%"><div class="row"><label>${t('wkend')}<select onchange="S.set.wk=S.set.wk||{};S.set.wk['${sel}']=this.value;save();vCountry()">${wkOpt}</select></label><label>${t('lmode')}<select onchange="S.set.lm=this.value;save();vCountry()"><option value="c" ${mode==='c'?'selected':''}>${t('lmC')}</option><option value="s" ${mode==='s'?'selected':''}>${t('lmS')}</option></select></label><label>${t('maxLeave')}<input type="number" min="1" max="30" style="width:90px" value="${bud}" onchange="S.set.lb=Math.max(1,Math.min(30,+this.value||5));save();vCountry()"></label><label>${t('daysBefore')}<input type="number" min="0" max="60" style="width:90px" value="${bef}" onchange="S.set.lvBefore=Math.max(0,+this.value||0);save()"></label></div><label class="row" style="flex-direction:row;color:inherit"><input type="checkbox" ${S.set.holAlert?'checked':''} onchange="S.set.holAlert=this.checked;save()"> ${t('holAlert')}</label><b>${t('best')}</b>${sum}${sugH}${saved?`<b>${t('savedLeaves')}</b>${saved}`:''}</div></details>`:'';
  $('#main').innerHTML=`<h2>${t('country')}</h2>${tabs}${planner}`+(up.map(x=>`<div class="card item"><div><b>${esc(x.name)}</b><small>${esc(rn(x.cc))} · ${fmt(x.date)}</small></div><span class="badge">${left(daysTo(x.date))}</span></div>`).join('')||`<p>${t('empty')}</p>`);
 }
 async function loadCountries(){
